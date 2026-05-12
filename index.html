@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Market News Report</title>
+    <style>
+:root {
+  color-scheme: light;
+  --bg: #f7f8fa;
+  --panel: #ffffff;
+  --line: #d9dee7;
+  --text: #1d2433;
+  --muted: #657085;
+  --accent: #185abc;
+  --accent-strong: #0f3d8a;
+  --good: #117245;
+  --bad: #b42318;
+  --warn: #9a6700;
+  --shadow: 0 12px 30px rgba(29, 36, 51, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+  letter-spacing: 0;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  border-right: 1px solid var(--line);
+  background: #eef2f7;
+  padding: 22px;
+}
+
+.brand {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.brand p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+}
+
+.static-note {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.primary-button,
+.filter-button,
+.icon-button {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.primary-button {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.primary-button:hover,
+.icon-button:hover {
+  border-color: var(--accent);
+}
+
+.primary-button:disabled,
+.icon-button:disabled {
+  cursor: wait;
+  opacity: 0.64;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.filter-button.is-active {
+  background: #dbe8ff;
+  border-color: #9ebdf7;
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.report-list {
+  display: grid;
+  gap: 8px;
+  overflow: auto;
+}
+
+.report-item {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  min-height: 64px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 11px 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.report-item.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(24, 90, 188, 0.12);
+}
+
+.report-item strong {
+  font-size: 14px;
+}
+
+.report-item span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.content {
+  min-width: 0;
+  padding: 28px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.toolbar h2 {
+  margin: 4px 0 0;
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.icon-button {
+  min-width: 72px;
+  padding: 0 14px;
+  font-weight: 700;
+}
+
+.empty-state {
+  display: grid;
+  place-items: center;
+  min-height: 360px;
+  border: 1px dashed #bbc4d3;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.55);
+  text-align: center;
+}
+
+.empty-state h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.empty-state p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.report-view {
+  display: grid;
+  gap: 18px;
+}
+
+.warnings {
+  display: grid;
+  gap: 6px;
+  border: 1px solid #f2d48b;
+  border-radius: 8px;
+  background: #fff8e5;
+  color: var(--warn);
+  padding: 12px 14px;
+  font-size: 13px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.metric,
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.metric {
+  display: grid;
+  gap: 8px;
+  min-height: 130px;
+  padding: 16px;
+}
+
+.metric span,
+.section-heading span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.metric strong {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.two-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.panel {
+  min-width: 0;
+  padding: 16px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.section-heading h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.news-list,
+.watchlist,
+.trending,
+.outlook,
+.related-list {
+  display: grid;
+  gap: 10px;
+}
+
+.news-list {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.news-list li {
+  padding-left: 4px;
+}
+
+.news-list strong,
+.related-list strong {
+  display: block;
+  margin-bottom: 4px;
+  line-height: 1.35;
+}
+
+.news-list p,
+.related-list p,
+.stock-card p,
+.outlook p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.source-line {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stock-card {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.stock-card header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stock-card strong {
+  font-size: 15px;
+}
+
+.stock-card .quote {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.quote.up {
+  color: var(--good);
+}
+
+.quote.down {
+  color: var(--bad);
+}
+
+.related-list article {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+
+.related-list article:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.telegram-panel pre {
+  max-height: 520px;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-radius: 8px;
+  background: #111827;
+  color: #f9fafb;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  transform: translateY(16px);
+  opacity: 0;
+  pointer-events: none;
+  border-radius: 8px;
+  background: #1d2433;
+  color: #fff;
+  padding: 11px 14px;
+  box-shadow: var(--shadow);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.toast.is-visible {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+@media (max-width: 980px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .report-list {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    max-height: 220px;
+  }
+
+  .summary-grid,
+  .two-column {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .content,
+  .sidebar {
+    padding: 16px;
+  }
+
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .toolbar h2 {
+    font-size: 24px;
+  }
+
+  .toolbar-actions {
+    width: 100%;
+  }
+
+  .icon-button {
+    flex: 1;
+  }
+}
+
+</style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div>
+            <h1>Market News Report</h1>
+            <p id="healthText">연결 확인 중</p>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="runUsButton" class="primary-button" type="button">미국 리포트 생성</button>
+          <button id="runKrButton" class="primary-button" type="button">한국 리포트 생성</button>
+        </div>
+
+        <div class="filters" role="tablist" aria-label="리포트 필터">
+          <button class="filter-button is-active" data-type="all" type="button">전체</button>
+          <button class="filter-button" data-type="us" type="button">미국</button>
+          <button class="filter-button" data-type="kr" type="button">한국</button>
+        </div>
+
+        <div id="reportList" class="report-list"></div>
+      </aside>
+
+      <main class="content">
+        <section class="toolbar">
+          <div>
+            <p class="eyebrow" id="reportType">리포트</p>
+            <h2 id="reportTitle">저장된 리포트가 없습니다</h2>
+          </div>
+          <div class="toolbar-actions">
+            <button id="copyButton" class="icon-button" type="button" title="텔레그램 텍스트 복사">Copy</button>
+            <button id="sendButton" class="icon-button" type="button" title="텔레그램 전송">Send</button>
+          </div>
+        </section>
+
+        <section id="emptyState" class="empty-state">
+          <h3>오늘 리포트를 생성하세요</h3>
+          <p>생성된 데이터는 날짜별 JSON으로 저장됩니다.</p>
+        </section>
+
+        <section id="reportView" class="report-view" hidden>
+          <div id="warnings" class="warnings" hidden></div>
+
+          <div class="summary-grid">
+            <article class="metric">
+              <span>한줄 요약</span>
+              <strong id="oneLine"></strong>
+            </article>
+            <article class="metric">
+              <span>시장 흐름</span>
+              <strong id="marketFlow"></strong>
+            </article>
+            <article class="metric">
+              <span>AI 반도체</span>
+              <strong id="chipNews"></strong>
+            </article>
+          </div>
+
+          <div class="two-column">
+            <section class="panel">
+              <div class="section-heading">
+                <h3>주요 뉴스</h3>
+                <span id="mainNewsCount"></span>
+              </div>
+              <ol id="mainNews" class="news-list"></ol>
+            </section>
+
+            <section class="panel">
+              <div class="section-heading">
+                <h3>관심 기술주</h3>
+              </div>
+              <div id="watchlist" class="watchlist"></div>
+            </section>
+          </div>
+
+          <div class="two-column">
+            <section class="panel">
+              <div class="section-heading">
+                <h3>오늘 뜨는 종목 TOP3</h3>
+              </div>
+              <div id="trending" class="trending"></div>
+            </section>
+
+            <section class="panel">
+              <div class="section-heading">
+                <h3>방향성</h3>
+              </div>
+              <div id="outlook" class="outlook"></div>
+            </section>
+          </div>
+
+          <section class="panel">
+            <div class="section-heading">
+              <h3>관련 기사</h3>
+              <span id="relatedCount"></span>
+            </div>
+            <div id="relatedArticles" class="related-list"></div>
+          </section>
+
+          <section class="panel telegram-panel">
+            <div class="section-heading">
+              <h3>텔레그램 텍스트</h3>
+            </div>
+            <pre id="telegramText"></pre>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script>
+window.__MARKET_NEWS_STATIC__ = {"version":1,"exportedAt":"2026-05-12T00:38:08.358Z","exportedAtKst":"2026-05-12 09:38","reports":[{"version":1,"type":"us","title":"미국 장마감","date":"2026-05-12","generatedAt":"2026-05-12T00:32:04.961Z","generatedAtKst":"2026-05-12 09:32","timezone":"Asia/Seoul","trigger":"manual","schedule":"09:30","quoteSource":"Yahoo Finance","summary":{"oneLine":"나스닥 상승 흐름. AI 반도체 뉴스 유입 확인","marketFlow":"나스닥 +4.81%, S\u0026P500 +2.95%, QQQ +6.01%","chipNews":"Nvidia’s Jensen Huang Excluded From Trump’s China Business Delegation - bloomingbit (bloomingbit)","outsideInterest":"엔비디아: Nvidia’s Jensen Huang Excluded From Trump’s China Business Delegation - bloomingbit (출처: bloomingbit)","collectedNewsCount":395},"mainNews":[{"id":"2a0d12cd98bd","title":"U.S. Stock Market set to undergo big correction? Should S\u0026P 500, Nasdaq investors worry? Experts reveal de - economictimes.com","summary":"U.S. Stock Market set to undergo big correction? Should S\u0026P 500, Nasdaq investors worry? Experts reveal de \u0026nbsp;\u0026nbsp; economictimes.com","link":"https://news.google.com/rss/articles/CBMijwJBVV95cUxPUnBkLTZoY19Bd3g4ZXE0U0otU3JkSzNKLVFvR3FzcTVjaU1RQll5c3lkczNSaEcxOEJSQUVFVmRlU3p2em1jd0cyYmdhdUNDcE1pSTZTREFlNjdKcjVjaUhIa1QwT1BpTkx0QkttZFNkRzhyOU1xeDZqRC1zNUNTZFdxOG5iRmJkb0JWZHVrcEctb29Fdzl5QWxrbURvYjhXM3hUcWdIaExIcjlqQVZmQkpJbG83SzBJaGs0WXpGLUNyM2xPMkhsX1hGZElNT25DWjRzbzBKV1Rwbkh6TXBtZzJJSkZGM3ZhQTJKTDVKTkdBRjZCNHV1eXh5cUhHMVFkTlBBN0pfYmVlY3IydWlB0gGUAkFVX3lxTE1sdXVjeWRPenhsejBWVTBJTEtnTlVRTHRpOW1haUxXX0lwX3FoU3cxd3lmVEgzcWRmSzZkdFJ0UmZrOXZlb0NGdmd5LVpRa1F3dUFHaTJCc1Fabk1WN2MzZU5Pc0d3dWhlajBwNERydU9DZnV2THZJeTJGZDkzeFRFakRHbExaZHZvU0NsbDdJVkFGaVVSd2RvR2dZX1Z1NkI1RmQxU0o2bFp5ZGlmQ2NIOUJZamJGZGpOb3M1UHk3OFdTYi1BZEFHUnJfMHhkY1FxUUowc2o4aUhDZXFfMjcyV3M0X2NidjFXbDhyRDNpMUxRaGhrdFlyak15Sm9xNmFITk4zakszUlRBRzRWcHNTSzY3WQ?oc=5","source":"economictimes.com","sourceUrl":"https://m.economictimes.com","feed":"Google News - US market","publishedAt":"2026-05-11T23:55:28.000Z"},{"id":"7387e270c12f","title":"Nvidia’s Jensen Huang Excluded From Trump’s China Business Delegation - bloomingbit","summary":"Nvidia’s Jensen Huang Excluded From Trump’s China Business Delegation \u0026nbsp;\u0026nbsp; bloomingbit","link":"https://news.google.com/rss/articles/CBMiVEFVX3lxTE1lMTFfeXhiN0Y2dC1qaUtfalc2SEdmdXRmdHRySk1hMjZPekFEdjR3bXQ4OFQxQXdubGNtandsdDZ2eDh2SmJlYkE5R3AyNXVlWmhnRg?oc=5","source":"bloomingbit","sourceUrl":"https://en.bloomingbit.io","feed":"Google News - AI semiconductor","publishedAt":"2026-05-11T23:42:53.000Z"},{"id":"68783ed3490e","title":"Petrobras Misses Profit Estimates Despite War-Driven Oil Rally","summary":"Brazil’s state-controlled oil company Petrobras fell short of earnings estimates as it held domestic gasoline prices stable during the war-…","link":"https://www.bloomberg.com/news/articles/2026-05-11/petrobras-misses-profit-estimates-despite-war-driven-oil-rally","source":"Bloomberg Markets","sourceUrl":"","feed":"Bloomberg Markets","publishedAt":"2026-05-11T23:32:58.000Z"},{"id":"d5bc6eafcf7c","title":"NVIDIA (NASDAQ:NVDA) Trading Up 2% - What's Next? - MarketBeat","summary":"NVIDIA (NASDAQ:NVDA) Trading Up 2% - What's Next? \u0026nbsp;\u0026nbsp; MarketBeat","link":"https://news.google.com/rss/articles/CBMimwFBVV95cUxPZmZhLXd2Y3hlSkNDTlhYOTcwc3hHT1ZDQUN2MUQ1bzVRVmhpZnZQOUdnZlphYmNTbERWUkxadnJySlRXQ1gxSHJfVjUwb2l4ckRwSmhMV21OSnhmTFp5Zml6TWNaOVA3TEp3VWhFcGQyZy1wQTdpdzdTdDYwWjVfWmdldUdQd2ZJX1ExRnZSWXIwUHA2V2M2bG0tVQ?oc=5","source":"MarketBeat","sourceUrl":"https://www.marketbeat.com","feed":"Google News - AI semiconductor","publishedAt":"2026-05-11T23:30:21.000Z"},{"id":"890fbd73eece","title":"Why Is The Trade Desk Stock Falling, and is it a Buying Opportunity?","summary":"The Trade Desk (NASDAQ: TTD) reported quarterly results that disappointed investors.","link":"https://www.nasdaq.com/articles/why-trade-desk-stock-falling-and-it-buying-opportunity","source":"Nasdaq Markets","sourceUrl":"","feed":"Nasdaq Markets","publishedAt":"2026-05-11T23:30:07.000Z"},{"id":"77105023f5ea","title":"Forget Tesla, Investors Should Buy Alphabet Stock Instead - The Motley Fool","summary":"Forget Tesla, Investors Should Buy Alphabet Stock Instead \u0026nbsp;\u0026nbsp; The Motley Fool","link":"https://news.google.com/rss/articles/CBMimAFBVV95cUxQTWd5SHdYN0duVWExSHplN2JiQXRjZ3UzWmJ6dlhkc0MtOVl1eURDdXhIazRacktFQW1udGVqeWtYQ1hQajRLdlhxOWdBX2hUaFcyYnlMdVJ0bm52cVBQNW5OdGFPbVo3bmNLZWlBYnJKc3BiRG1SenNybUxQUXNySGxPeVlhWlN5cmtzOG1qNWNCeG1RWVg2eQ?oc=5","source":"The Motley Fool","sourceUrl":"https://www.fool.com","feed":"Google News - megacap tech","publishedAt":"2026-05-11T23:13:42.000Z"},{"id":"c1d1648b761e","title":"Nvidia’s CEO to Miss China Trip After Year of Travels With Trump - Bloomberg.com","summary":"Nvidia’s CEO to Miss China Trip After Year of Travels With Trump \u0026nbsp;\u0026nbsp; Bloomberg.com","link":"https://news.google.com/rss/articles/CBMitgFBVV95cUxNR0V4RWFXbXBNVlFvTUVTaHBKNHUzeEk0VU1ncXN0SEwwRUpCYlpVSlFDMHFBd203LU9xblpUZkVVVlBwWEZNOGlGeU14b1lrUC14UTlKVkJleU5RLURYZTlubjZ3aHJsSWFtSTVmT2h4a0VQeW5zMTlvV3pWVl9WNXgwN3pUVVFHYUkwd0dVa1ZZUjRTaWwzUWhpS3E1bWwtOFU5Q3ZWOWRCdG5WbVlJT0d6Q0pLZw?oc=5","source":"Bloomberg.com","sourceUrl":"https://www.bloomberg.com","feed":"Google News - AI semiconductor","publishedAt":"2026-05-11T23:07:48.000Z"},{"id":"c8d9a46c9b2b","title":"Move Over Nvidia: Why Alphabet's Surprising Decision to Sell Custom AI Chips Changes Everything. - AOL.com","summary":"Move Over Nvidia: Why Alphabet's Surprising Decision to Sell Custom AI Chips Changes Everything. \u0026nbsp;\u0026nbsp; AOL.com","link":"https://news.google.com/rss/articles/CBMif0FVX3lxTFBUMTJaRGR1OVBqckphRkEwSDI2ZnZUTTNMcEp5aWxYajV3b0dzWm93UktaOXN5UWExUG9paGZGWkw4QVNvamstQUllcUdqM3ZLSjNIcDRtM2g3RDZORXZrZGdad2tacXVSazZtX2RSTjZqLUFzanhRRzZxMU1DWXc?oc=5","source":"AOL.com","sourceUrl":"https://www.aol.com","feed":"Google News - AI semiconductor","publishedAt":"2026-05-11T22:59:06.000Z"},{"id":"6ba57e77f35e","title":"Dow Jones Futures: AI, Chip Stocks Shrug Off Oil Prices, Trump Comments; CPI Inflation Due - Investor's Business Daily","summary":"Dow Jones Futures: AI, Chip Stocks Shrug Off Oil Prices, Trump Comments; CPI Inflation Due \u0026nbsp;\u0026nbsp; Investor's Business Daily","link":"https://news.google.com/rss/articles/CBMi0gFBVV95cUxORFF1d2dFQ2s5QVR2ODk1WlVCZVNUT2Q4bWk5NmhiVlJnVDlkVWhQMEVvRDNxaDlOSk5odGdhOFBHNjZJZkl6RFdndTFweWJoRFpneDVHZEhjWURIbjhwSkRyZy1aSUE1cWFlWC1DMmFWUnpLRG5yMWFIZGEwc2pGYnFIZnFGSl9Ec3pIOVJLc2puSU4zNlVINU4tdFFxeXRmR2E2THV5OXFJUTl5Y3JXYVVscjU1dmlfYy1GZ25SY05yUWhpOERDRmpVd1Y0eXdwZXc?oc=5","source":"Investor's Business Daily","sourceUrl":"https://www.investors.com","feed":"Google News - AI semiconductor","publishedAt":"2026-05-11T22:52:00.000Z"},{"id":"0109afc27c39","title":"Stock market today: Dow, S\u0026P 500, Nasdaq futures edge up as Wall Street braces for CPI report - Yahoo Finance","summary":"Stock market today: Dow, S\u0026P 500, Nasdaq futures edge up as Wall Street braces for CPI report \u0026nbsp;\u0026nbsp; Yahoo Finance","link":"https://news.google.com/rss/articles/CBMi2wFBVV95cUxOdWNiVEFRQXptZV9LbHFodGlRNVNNRTQzMTFCZ0pjU3k2V3VHWEZlc2pTRkRFbEs3SFpDN0pIZGdiaUZzYW1mNWpwRjRGSHJqNlFYcHpnekIzM1ZWNldlcU12QmhCVGhrZl80VHc5M3VtLTNKdElVa01WMVlqS0h3SmNidzY0YXlWYVVBWjVwVzlkYmF0aXlMdkh2M2UxZ2lxUmFmU29fX015YVhjOGQ4MnNKNl9Sb1dyR2QtbFJpckZpX19qeHFFcEVEWGMzNk5zSmdkXzM4LUJZN1E?oc=5","source":"Yahoo Finance","sourceUrl":"https://finance.yahoo.com","feed":"Google News - US market","publishedAt":"2026-05-11T22:43:50.000Z"}],"watchlist":[{"symbol":"NVDA","name":"엔비디아","quote":{"symbol":"NVDA","name":"엔비디아","price":219.44,"previousClose":198.48,"change":20.960000000000008,"changePercent":10.560257960499802,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:00.000Z","source":"Yahoo Finance"},"reason":"Nvidia’s Jensen Huang Excluded From Trump’s China Business Delegation - bloomingbit (bloomingbit)","reasonSource":"bloomingbit","reasonLink":"https://news.google.com/rss/articles/CBMiVEFVX3lxTE1lMTFfeXhiN0Y2dC1qaUtfalc2SEdmdXRmdHRySk1hMjZPekFEdjR3bXQ4OFQxQXdubGNtandsdDZ2eDh2SmJlYkE5R3AyNXVlWmhnRg?oc=5","matchedNewsCount":95},{"symbol":"AAPL","name":"애플","quote":{"symbol":"AAPL","name":"애플","price":292.68,"previousClose":276.83,"change":15.850000000000023,"changePercent":5.725535527218879,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},"reason":"Apple to pay $250 for alleged false advertising - Denison Forum (Denison Forum)","reasonSource":"Denison Forum","reasonLink":"https://news.google.com/rss/articles/CBMilAFBVV95cUxQb2FLVjN1ZGxLRWhrcWt4RDl3bGsyOC1Oc0E0SzN0NWc3ZmVKZGlCNmZuQnEzNDVuemNWMFJEbXc4Y0dUSlVkQ1drU0Q3MS04SS1pelRkQlEzUF9XcXhyTUw4WDkxYXp6V2xPTnkzNFpIMlpnbnBicW1DZFh4LTFMQWtERkJqektzUDZNS0s1dTlJNUxu?oc=5","matchedNewsCount":43},{"symbol":"TSLA","name":"테슬라","quote":{"symbol":"TSLA","name":"테슬라","price":445,"previousClose":392.51,"change":52.49000000000001,"changePercent":13.372907696619196,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},"reason":"U.S. Stock Market set to undergo big correction? Should S\u0026P 500, Nasdaq investors worry? Experts reveal de - economicti…","reasonSource":"economictimes.com","reasonLink":"https://news.google.com/rss/articles/CBMijwJBVV95cUxPUnBkLTZoY19Bd3g4ZXE0U0otU3JkSzNKLVFvR3FzcTVjaU1RQll5c3lkczNSaEcxOEJSQUVFVmRlU3p2em1jd0cyYmdhdUNDcE1pSTZTREFlNjdKcjVjaUhIa1QwT1BpTkx0QkttZFNkRzhyOU1xeDZqRC1zNUNTZFdxOG5iRmJkb0JWZHVrcEctb29Fdzl5QWxrbURvYjhXM3hUcWdIaExIcjlqQVZmQkpJbG83SzBJaGs0WXpGLUNyM2xPMkhsX1hGZElNT25DWjRzbzBKV1Rwbkh6TXBtZzJJSkZGM3ZhQTJKTDVKTkdBRjZCNHV1eXh5cUhHMVFkTlBBN0pfYmVlY3IydWlB0gGUAkFVX3lxTE1sdXVjeWRPenhsejBWVTBJTEtnTlVRTHRpOW1haUxXX0lwX3FoU3cxd3lmVEgzcWRmSzZkdFJ0UmZrOXZlb0NGdmd5LVpRa1F3dUFHaTJCc1Fabk1WN2MzZU5Pc0d3dWhlajBwNERydU9DZnV2THZJeTJGZDkzeFRFakRHbExaZHZvU0NsbDdJVkFGaVVSd2RvR2dZX1Z1NkI1RmQxU0o2bFp5ZGlmQ2NIOUJZamJGZGpOb3M1UHk3OFdTYi1BZEFHUnJfMHhkY1FxUUowc2o4aUhDZXFfMjcyV3M0X2NidjFXbDhyRDNpMUxRaGhrdFlyak15Sm9xNmFITk4zakszUlRBRzRWcHNTSzY3WQ?oc=5","matchedNewsCount":64},{"symbol":"^GSPC","name":"S\u0026P500","quote":{"symbol":"^GSPC","name":"S\u0026P500","price":7412.84,"previousClose":7200.75,"change":212.09000000000015,"changePercent":2.9453876332326514,"currency":"USD","exchangeName":"SNP","marketTime":"2026-05-11T20:48:11.000Z","source":"Yahoo Finance"},"reason":"U.S. Stock Market set to undergo big correction? Should S\u0026P 500, Nasdaq investors worry? Experts reveal de - economicti…","reasonSource":"economictimes.com","reasonLink":"https://news.google.com/rss/articles/CBMijwJBVV95cUxPUnBkLTZoY19Bd3g4ZXE0U0otU3JkSzNKLVFvR3FzcTVjaU1RQll5c3lkczNSaEcxOEJSQUVFVmRlU3p2em1jd0cyYmdhdUNDcE1pSTZTREFlNjdKcjVjaUhIa1QwT1BpTkx0QkttZFNkRzhyOU1xeDZqRC1zNUNTZFdxOG5iRmJkb0JWZHVrcEctb29Fdzl5QWxrbURvYjhXM3hUcWdIaExIcjlqQVZmQkpJbG83SzBJaGs0WXpGLUNyM2xPMkhsX1hGZElNT25DWjRzbzBKV1Rwbkh6TXBtZzJJSkZGM3ZhQTJKTDVKTkdBRjZCNHV1eXh5cUhHMVFkTlBBN0pfYmVlY3IydWlB0gGUAkFVX3lxTE1sdXVjeWRPenhsejBWVTBJTEtnTlVRTHRpOW1haUxXX0lwX3FoU3cxd3lmVEgzcWRmSzZkdFJ0UmZrOXZlb0NGdmd5LVpRa1F3dUFHaTJCc1Fabk1WN2MzZU5Pc0d3dWhlajBwNERydU9DZnV2THZJeTJGZDkzeFRFakRHbExaZHZvU0NsbDdJVkFGaVVSd2RvR2dZX1Z1NkI1RmQxU0o2bFp5ZGlmQ2NIOUJZamJGZGpOb3M1UHk3OFdTYi1BZEFHUnJfMHhkY1FxUUowc2o4aUhDZXFfMjcyV3M0X2NidjFXbDhyRDNpMUxRaGhrdFlyak15Sm9xNmFITk4zakszUlRBRzRWcHNTSzY3WQ?oc=5","matchedNewsCount":37},{"symbol":"QQQ","name":"QQQ","quote":{"symbol":"QQQ","name":"QQQ","price":713.29,"previousClose":672.88,"change":40.40999999999997,"changePercent":6.005528474616568,"currency":"USD","exchangeName":"NGM","marketTime":"2026-05-11T20:00:00.000Z","source":"Yahoo Finance"},"reason":"Market Outlook: Nasdaq 100 seen as a top AI investment play, Citi says - BNN Bloomberg (BNN Bloomberg)","reasonSource":"BNN Bloomberg","reasonLink":"https://news.google.com/rss/articles/CBMizgFBVV95cUxNNENfOFg2TkZkSXBoVXJNa3QyZWhlVGU0UVkzVzVXcUxkTVFvYnRBeUNSM2VVeFpOWGVLSGZWZGpsVS11d21ldWFDZ3NSYVI2dVM0Q2ExdWhNTnRNZVhwelBEVU5SNkpTUzhuNHYzQzFsU1pUUndieXR4d0tzQUxLb08waXhSVWltZDlyc25rSFhwNzlJRkU3YURSLUVDRFh6aU9RNHZSVHdfQnRIT1dZQW93S1VwX0p4M2E2aFNYUjctUXFGSjJHeVVGNjF5Zw?oc=5","matchedNewsCount":9},{"symbol":"QQQM","name":"QQQM","quote":{"symbol":"QQQM","name":"QQQM","price":293.71,"previousClose":277.05,"change":16.659999999999968,"changePercent":6.013354990073982,"currency":"USD","exchangeName":"NGM","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},"reason":"Market Outlook: Nasdaq 100 seen as a top AI investment play, Citi says - BNN Bloomberg (BNN Bloomberg)","reasonSource":"BNN Bloomberg","reasonLink":"https://news.google.com/rss/articles/CBMizgFBVV95cUxNNENfOFg2TkZkSXBoVXJNa3QyZWhlVGU0UVkzVzVXcUxkTVFvYnRBeUNSM2VVeFpOWGVLSGZWZGpsVS11d21ldWFDZ3NSYVI2dVM0Q2ExdWhNTnRNZVhwelBEVU5SNkpTUzhuNHYzQzFsU1pUUndieXR4d0tzQUxLb08waXhSVWltZDlyc25rSFhwNzlJRkU3YURSLUVDRFh6aU9RNHZSVHdfQnRIT1dZQW93S1VwX0p4M2E2aFNYUjctUXFGSjJHeVVGNjF5Zw?oc=5","matchedNewsCount":3}],"trendingTop3":[{"symbol":"NVDA","name":"엔비디아","quote":{"symbol":"NVDA","name":"엔비디아","price":219.44,"previousClose":198.48,"change":20.960000000000008,"changePercent":10.560257960499802,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:00.000Z","source":"Yahoo Finance"},"isWatchlist":true,"reason":"Nvidia’s Jensen Huang Excluded From Trump’s China Business Delegation - bloomingbit","source":"bloomingbit","link":"https://news.google.com/rss/articles/CBMiVEFVX3lxTE1lMTFfeXhiN0Y2dC1qaUtfalc2SEdmdXRmdHRySk1hMjZPekFEdjR3bXQ4OFQxQXdubGNtandsdDZ2eDh2SmJlYkE5R3AyNXVlWmhnRg?oc=5"},{"symbol":"TSLA","name":"테슬라","quote":{"symbol":"TSLA","name":"테슬라","price":445,"previousClose":392.51,"change":52.49000000000001,"changePercent":13.372907696619196,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},"isWatchlist":true,"reason":"U.S. Stock Market set to undergo big correction? Should S\u0026P 500, Nasdaq investors worry? Experts reveal de - economicti…","source":"economictimes.com","link":"https://news.google.com/rss/articles/CBMijwJBVV95cUxPUnBkLTZoY19Bd3g4ZXE0U0otU3JkSzNKLVFvR3FzcTVjaU1RQll5c3lkczNSaEcxOEJSQUVFVmRlU3p2em1jd0cyYmdhdUNDcE1pSTZTREFlNjdKcjVjaUhIa1QwT1BpTkx0QkttZFNkRzhyOU1xeDZqRC1zNUNTZFdxOG5iRmJkb0JWZHVrcEctb29Fdzl5QWxrbURvYjhXM3hUcWdIaExIcjlqQVZmQkpJbG83SzBJaGs0WXpGLUNyM2xPMkhsX1hGZElNT25DWjRzbzBKV1Rwbkh6TXBtZzJJSkZGM3ZhQTJKTDVKTkdBRjZCNHV1eXh5cUhHMVFkTlBBN0pfYmVlY3IydWlB0gGUAkFVX3lxTE1sdXVjeWRPenhsejBWVTBJTEtnTlVRTHRpOW1haUxXX0lwX3FoU3cxd3lmVEgzcWRmSzZkdFJ0UmZrOXZlb0NGdmd5LVpRa1F3dUFHaTJCc1Fabk1WN2MzZU5Pc0d3dWhlajBwNERydU9DZnV2THZJeTJGZDkzeFRFakRHbExaZHZvU0NsbDdJVkFGaVVSd2RvR2dZX1Z1NkI1RmQxU0o2bFp5ZGlmQ2NIOUJZamJGZGpOb3M1UHk3OFdTYi1BZEFHUnJfMHhkY1FxUUowc2o4aUhDZXFfMjcyV3M0X2NidjFXbDhyRDNpMUxRaGhrdFlyak15Sm9xNmFITk4zakszUlRBRzRWcHNTSzY3WQ?oc=5"},{"symbol":"AAPL","name":"애플","quote":{"symbol":"AAPL","name":"애플","price":292.68,"previousClose":276.83,"change":15.850000000000023,"changePercent":5.725535527218879,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},"isWatchlist":true,"reason":"Apple to pay $250 for alleged false advertising - Denison Forum","source":"Denison Forum","link":"https://news.google.com/rss/articles/CBMilAFBVV95cUxQb2FLVjN1ZGxLRWhrcWt4RDl3bGsyOC1Oc0E0SzN0NWc3ZmVKZGlCNmZuQnEzNDVuemNWMFJEbXc4Y0dUSlVkQ1drU0Q3MS04SS1pelRkQlEzUF9XcXhyTUw4WDkxYXp6V2xPTnkzNFpIMlpnbnBicW1DZFh4LTFMQWtERkJqektzUDZNS0s1dTlJNUxu?oc=5"}],"relatedArticles":[{"id":"7d4607da0b2b","title":"S\u0026P 500, Nasdaq Hit Fresh Records as Chip Rally Offsets Middle East Tensions - bloomingbit","summary":"S\u0026P 500, Nasdaq Hit Fresh Records as Chip Rally Offsets Middle East Tensions \u0026nbsp;\u0026nbsp; bloomingbit","link":"https://news.google.com/rss/articles/CBMiVEFVX3lxTE12RjNKMC1xYi1lVTFuVm9tcDFzYU9HX1hpOXU4N0dsMXVFSFJ2VWNfQ1RzSEE4YXlrM1F1Uk1kWm00aV8xTi0xV3BJdkpoZkVYdFlSWA?oc=5","source":"bloomingbit","sourceUrl":"https://en.bloomingbit.io","feed":"Google News - US market","publishedAt":"2026-05-11T23:31:53.000Z"},{"id":"100d78790a75","title":"Malaysia Bourse May See Mild Upside On Tuesday","summary":"(RTTNews) - The Malaysia stock market has tracked lower in consecutive trading days, slipping more than a dozen points or 0.6 percent in th…","link":"https://www.nasdaq.com/articles/malaysia-bourse-may-see-mild-upside-tuesday","source":"Nasdaq Markets","sourceUrl":"","feed":"Nasdaq Markets","publishedAt":"2026-05-11T23:29:43.000Z"},{"id":"b7585a2ed172","title":"Jensen Huang Told the Class of 2026 How to Harness a ‘Once-in-a-Generation Opportunity' in Just 3 Words - inc.com","summary":"Jensen Huang Told the Class of 2026 How to Harness a ‘Once-in-a-Generation Opportunity' in Just 3 Words \u0026nbsp;\u0026nbsp; inc.com","link":"https://news.google.com/rss/articles/CBMi2wFBVV95cUxQY21yQWlhdWhZQ3lTMU1seW9CdDJ0MnhMWUJJVmJuQ1p4dHNuQTV4eG43dTFZR1FTbzl4V0lONmQ4Z3BrSkU1cFJwdU5DT0hjc0xHUUF6T0hKSF9FZWJrWUx2bU9wZk80UjFQYWJrVTVLUnREN3JQbTI3YnctLXlCX3ZSaHYwTFZ1dkcxZm4tUV9GTnV1SFc4Y0x5YkxkVE9pUFJ3N3d4MmYzazJJNVRKOE5ZbFBZckxhVEI0MWRHNThKOU9NSUFPNll2ejdINlI5MFJBZ29wdlBsVGM?oc=5","source":"inc.com","sourceUrl":"https://www.inc.com","feed":"Google News - AI semiconductor","publishedAt":"2026-05-11T22:42:27.000Z"},{"id":"399aaf48b5ce","title":"Nvidia GeForce NOW data breach confirmed — but luckily most of us will be safe, here's why - TechRadar","summary":"Nvidia GeForce NOW data breach confirmed — but luckily most of us will be safe, here's why \u0026nbsp;\u0026nbsp; TechRadar","link":"https://news.google.com/rss/articles/CBMiwwFBVV95cUxQb0xKaEJ3XzdrVWVsazJxLTBGZGxVcV9OWUllSnpXZjN0ekstT3FBck5mQ2d3czdFUXFUa0JUenB0UDFjMkJrbWxOMG9SZ292cUxGWVMtaG9tTFZhdFVKdTBrT1BGcTQycXA2V1o2NWs5aF9UMjhJLS1TaHhvRnN5TzJaVDhXZjllb0RGSjhEMmJLSFhVcUhfYkJRMnVVU3RMZFBHVFFEWS1mMjNJSFlKUWRxcXdrTld0cm44bWFmclFTZXM?oc=5","source":"TechRadar","sourceUrl":"https://www.techradar.com","feed":"Google News - AI semiconductor","publishedAt":"2026-05-11T22:40:00.000Z"},{"id":"be01ab4253b4","title":"SanDisk Did In Months What Nvidia Took 9 Years To Pull Off — And The Chart Looks Almost Unreal - Yahoo Finance","summary":"SanDisk Did In Months What Nvidia Took 9 Years To Pull Off — And The Chart Looks Almost Unreal \u0026nbsp;\u0026nbsp; Yahoo Finance","link":"https://news.google.com/rss/articles/CBMimwFBVV95cUxNOHJhbHczNGc4NkdvcmszU2s4VGRRdmhid0k2dWJKMzJhUzhMS3llbW1CcGMwcktqa2hNQURjbEtvYVJwZTgteVNHY1dVRVZQV3RPTGZaenRKd3pfV2RBMlZXU2dpbUI1NFpkeFVDUUtEd3Y1OWxVTWFoQXVfWDFVcmc4V1NValZ3Q3RMamVLeDZIY2I1bU1pcGlIcw?oc=5","source":"Yahoo Finance","sourceUrl":"https://finance.yahoo.com","feed":"Google News - AI semiconductor","publishedAt":"2026-05-11T22:31:04.000Z"},{"id":"a49350beeaee","title":"Gold Steady as Traders Track Hormuz Stalemate, Inflation Risks","summary":"Gold was steady as traders assessed the deadlock in the Strait of Hormuz that has sent oil prices higher and added further fuel to inflatio…","link":"https://www.bloomberg.com/news/articles/2026-05-11/gold-steady-as-traders-track-hormuz-stalemate-inflation-risks","source":"Bloomberg Markets","sourceUrl":"","feed":"Bloomberg Markets","publishedAt":"2026-05-11T22:30:58.000Z"},{"id":"29d42933129b","title":"Should You Really Ignore Palantir's Steep Valuation and Buy the Stock? Here's What History Says. - The Motley Fool","summary":"Should You Really Ignore Palantir's Steep Valuation and Buy the Stock? Here's What History Says. \u0026nbsp;\u0026nbsp; The Motley Fool","link":"https://news.google.com/rss/articles/CBMimAFBVV95cUxOQnk0SVVYUXk4M3ZFSE1WNUpmWkZuUnhjRV90cWVnX0ZmVVBHdXAtYUZCYzVSdHJmOElWNXRGSjFienYyajh5OGRibUluUUlrNGdjSkMzcnRraTFDVTR3SjJ5amNQb3pJTmtOZlFtWnA3U0o2Sm9JcklVdWdNeElxdEEyNlNVZ0g1VTVQX0FKU3hEZk8wQS1GSQ?oc=5","source":"The Motley Fool","sourceUrl":"https://www.fool.com","feed":"Google News - megacap tech","publishedAt":"2026-05-11T22:22:49.000Z"},{"id":"c42c21a8f569","title":"Stock Market Today, May 8: Nasdaq Gains 1.7% on AI Demand and Strong Jobs Data - AOL.com","summary":"Stock Market Today, May 8: Nasdaq Gains 1.7% on AI Demand and Strong Jobs Data \u0026nbsp;\u0026nbsp; AOL.com","link":"https://news.google.com/rss/articles/CBMidkFVX3lxTE9keEZIdjlOYU1BVnM4ZUhvdDFPeVU2dmtVVlNFTHY4c0t3RnM4X2pycjlOMmxNRkJVX0hLbnR3Qnp1UUJ1QXFUcE9TUDlFR05qRndmU2FoQTliOFdlMnNEcnltWjJmY2VlU0ZwWjVqcnRUbnl4aUE?oc=5","source":"AOL.com","sourceUrl":"https://www.aol.com","feed":"Google News - US market","publishedAt":"2026-05-11T22:20:23.000Z"},{"id":"1ddd741e655f","title":"Return on invested capital % of WISE GROUP PLC – NASDAQ:WSE - TradingView","summary":"Return on invested capital % of WISE GROUP PLC – NASDAQ:WSE \u0026nbsp;\u0026nbsp; TradingView","link":"https://news.google.com/rss/articles/CBMiqwFBVV95cUxPTFAtSnpLOTdCaFJGa1gtWjEtbTY5NFVCOGNJdGxQYlEydENuT3o0dURhRlNEdDJUTFJ1MkxMSTczWTl1eUdxb1RWYnp6cUtvTDVHejFSWDBfM0dUcGtaZnVrQXFoYnd3dXFjYUVqX3ZBdjFpQUxzNjhzX3Vtb3VCb0tWdFptUHd1Z3JaMVFxNWZrdVkxQm5iUW12b0J5QmFnbmF6ZVdZUXhYY3c?oc=5","source":"TradingView","sourceUrl":"https://www.tradingview.com","feed":"Google News - US market","publishedAt":"2026-05-11T22:18:51.000Z"},{"id":"1cccc01448f7","title":"OpenAI takes lion’s share of NVIDIA’s $40B investment playbook. Here are the other startups it has backed - Tech Funding News","summary":"OpenAI takes lion’s share of NVIDIA’s $40B investment playbook. Here are the other startups it has backed \u0026nbsp;\u0026nbsp; Tech Funding News","link":"https://news.google.com/rss/articles/CBMihgFBVV95cUxOeDBrM1VOV3BPbi1BUFhBczZfOG5DMElhNkVCT2s2ay1XUlZHMExIVEtUMHZMczFnaHYwTDE1dHNjTVdnWW44V1VHNkN3ZkdkTUFwNzl4c2F4cjVEcFl2Q1dNdW56Q1BFM2s1Yml0SGJ5Qm1wVUhRMktReDBTT00wNWJ5M3RaZw?oc=5","source":"Tech Funding News","sourceUrl":"https://techfundingnews.com","feed":"Google News - AI semiconductor","publishedAt":"2026-05-11T22:13:11.000Z"}],"outlook":["미국 기술주와 AI 반도체 흐름은 한국 반도체 대형주의 초반 수급에 영향을 줄 가능성이 큼. 현재 수집 데이터 기준 방향성은 상승 흐름.","HBM/GPU 관련 뉴스가 확인되어 삼성전자, SK하이닉스와 장비주에는 뉴스 민감도가 커질 수 있음. 다만 환율과 외국인 수급 확인 전까지 단정은 제한적."],"sourceStats":[{"source":"Bloomberg Markets","count":30},{"source":"MarketBeat","count":29},{"source":"TradingView","count":24},{"source":"The Motley Fool","count":19},{"source":"Nasdaq Markets","count":15},{"source":"Yahoo Finance","count":15},{"source":"Insider Monkey","count":15},{"source":"MSN","count":14},{"source":"Investing.com","count":14},{"source":"AOL.com","count":13},{"source":"Stock Titan","count":12},{"source":"Seeking Alpha","count":12},{"source":"TipRanks","count":11},{"source":"Barron's","count":8},{"source":"Barchart","count":8},{"source":"TechStock²","count":7},{"source":"Yahoo Personal Finance","count":7},{"source":"Investor's Business Daily","count":6},{"source":"24/7 Wall St.","count":5},{"source":"economictimes.com","count":4}],"feedStatus":[{"feed":"Google News - US market","ok":true,"count":100},{"feed":"Google News - AI semiconductor","ok":true,"count":100},{"feed":"Google News - megacap tech","ok":true,"count":100},{"feed":"Yahoo Finance","ok":true,"count":45},{"feed":"Investing.com","ok":true,"count":10},{"feed":"Bloomberg Markets","ok":true,"count":30},{"feed":"Nasdaq Markets","ok":true,"count":15}],"warnings":[],"quotes":[{"symbol":"^IXIC","name":"나스닥","price":26274.125,"previousClose":25067.8,"change":1206.3250000000007,"changePercent":4.812249180223238,"currency":"USD","exchangeName":"NIM","marketTime":"2026-05-11T21:15:59.000Z","source":"Yahoo Finance"},{"symbol":"^GSPC","name":"S\u0026P500","price":7412.84,"previousClose":7200.75,"change":212.09000000000015,"changePercent":2.9453876332326514,"currency":"USD","exchangeName":"SNP","marketTime":"2026-05-11T20:48:11.000Z","source":"Yahoo Finance"},{"symbol":"QQQ","name":"QQQ","price":713.29,"previousClose":672.88,"change":40.40999999999997,"changePercent":6.005528474616568,"currency":"USD","exchangeName":"NGM","marketTime":"2026-05-11T20:00:00.000Z","source":"Yahoo Finance"},{"symbol":"NVDA","name":"엔비디아","price":219.44,"previousClose":198.48,"change":20.960000000000008,"changePercent":10.560257960499802,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:00.000Z","source":"Yahoo Finance"},{"symbol":"AAPL","name":"애플","price":292.68,"previousClose":276.83,"change":15.850000000000023,"changePercent":5.725535527218879,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},{"symbol":"TSLA","name":"테슬라","price":445,"previousClose":392.51,"change":52.49000000000001,"changePercent":13.372907696619196,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},{"symbol":"QQQM","name":"QQQM","price":293.71,"previousClose":277.05,"change":16.659999999999968,"changePercent":6.013354990073982,"currency":"USD","exchangeName":"NGM","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},{"symbol":"AMD","name":"AMD","price":458.79,"previousClose":341.54,"change":117.25,"changePercent":34.329800316214794,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},{"symbol":"AVGO","name":"브로드컴","price":428.43,"previousClose":416.5,"change":11.930000000000007,"changePercent":2.8643457382953197,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},{"symbol":"TSM","name":"TSMC","price":404.54,"previousClose":401.61,"change":2.930000000000007,"changePercent":0.7295635068847904,"currency":"USD","exchangeName":"NYQ","marketTime":"2026-05-11T20:00:02.000Z","source":"Yahoo Finance"},{"symbol":"MU","name":"마이크론","price":795.33,"previousClose":576.45,"change":218.88,"changePercent":37.9703356752537,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},{"symbol":"SMCI","name":"슈퍼마이크로","price":33.52,"previousClose":27.92,"change":5.600000000000001,"changePercent":20.057306590257884,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:00.000Z","source":"Yahoo Finance"},{"symbol":"ARM","name":"Arm","price":212.65,"previousClose":203.26,"change":9.390000000000015,"changePercent":4.619698907802822,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:00.000Z","source":"Yahoo Finance"},{"symbol":"ASML","name":"ASML","price":1565.81,"previousClose":1386.21,"change":179.5999999999999,"changePercent":12.956189899077334,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},{"symbol":"MSFT","name":"마이크로소프트","price":412.66,"previousClose":413.62,"change":-0.9599999999999795,"changePercent":-0.23209709395096453,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},{"symbol":"GOOGL","name":"알파벳","price":388.64,"previousClose":383.25,"change":5.389999999999986,"changePercent":1.4063926940639233,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},{"symbol":"META","name":"메타","price":598.86,"previousClose":610.41,"change":-11.549999999999955,"changePercent":-1.892170835995471,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:01.000Z","source":"Yahoo Finance"},{"symbol":"PLTR","name":"팔란티어","price":136.89,"previousClose":146.03,"change":-9.140000000000015,"changePercent":-6.258987879202913,"currency":"USD","exchangeName":"NMS","marketTime":"2026-05-11T20:00:00.000Z","source":"Yahoo Finance"}],"telegramText":"[미국 장마감 리포트] 2026-05-12 09:30 KST\n\n요약: 나스닥 상승 흐름. AI 반도체 뉴스 유입 확인\n- 시장: 나스닥 +4.81%, S\u0026P500 +2.95%, QQQ +6.01%\n- GPU/HBM/AI: Nvidia’s Jensen Huang Excluded From Trump’s China Business Delegation - bloomingbit (bloomingbit)\n- 관심 외: 엔비디아: Nvidia’s Jensen Huang Excluded From Trump’s China Business Delegation - bloomingbit (출처: bloomingbit)\n\n주요 뉴스\n1. U.S. Stock Market set to undergo big correction? Should S\u0026P 500, Nasdaq investors worry? Experts reveal de - economictimes.com\n   요약: U.S. Stock Market set to undergo big correction? Should S\u0026P 500, Nasdaq investors worry? Experts reveal de \u0026nbsp;\u0026nbsp; economictimes.com\n   출처: economictimes.com https://news.google.com/rss/articles/CBMijwJBVV95cUxPUnBkLTZoY19Bd3g4ZXE0U0otU3JkSzNKLVFvR3FzcTVjaU1RQll5c3lkczNSaEcxOEJSQUVFVmRlU3p2em1jd0cyYmdhdUNDcE1pSTZTREFlNjdKcjVjaUhIa1QwT1BpTkx0QkttZFNkRzhyOU1xeDZqRC1zNUNTZFdxOG5iRmJkb0JWZHVrcEctb29Fdzl5QWxrbURvYjhXM3hUcWdIaExIcjlqQVZmQkpJbG83SzBJaGs0WXpGLUNyM2xPMkhsX1hGZElNT25DWjRzbzBKV1Rwbkh6TXBtZzJJSkZGM3ZhQTJKTDVKTkdBRjZCNHV1eXh5cUhHMVFkTlBBN0pfYmVlY3IydWlB0gGUAkFVX3lxTE1sdXVjeWRPenhsejBWVTBJTEtnTlVRTHRpOW1haUxXX0lwX3FoU3cxd3lmVEgzcWRmSzZkdFJ0UmZrOXZlb0NGdmd5LVpRa1F3dUFHaTJCc1Fabk1WN2MzZU5Pc0d3dWhlajBwNERydU9DZnV2THZJeTJGZDkzeFRFakRHbExaZHZvU0NsbDdJVkFGaVVSd2RvR2dZX1Z1NkI1RmQxU0o2bFp5ZGlmQ2NIOUJZamJGZGpOb3M1UHk3OFdTYi1BZEFHUnJfMHhkY1FxUUowc2o4aUhDZXFfMjcyV3M0X2NidjFXbDhyRDNpMUxRaGhrdFlyak15Sm9xNmFITk4zakszUlRBRzRWcHNTSzY3WQ?oc=5\n2. Nvidia’s Jensen Huang Excluded From Trump’s China Business Delegation - bloomingbit\n   요약: Nvidia’s Jensen Huang Excluded From Trump’s China Business Delegation \u0026nbsp;\u0026nbsp; bloomingbit\n   출처: bloomingbit https://news.google.com/rss/articles/CBMiVEFVX3lxTE1lMTFfeXhiN0Y2dC1qaUtfalc2SEdmdXRmdHRySk1hMjZPekFEdjR3bXQ4OFQxQXdubGNtandsdDZ2eDh2SmJlYkE5R3AyNXVlWmhnRg?oc=5\n3. Petrobras Misses Profit Estimates Despite War-Driven Oil Rally\n   요약: Brazil’s state-controlled oil company Petrobras fell short of earnings estimates as it held domestic gasoline prices stable during the war-…\n   출처: Bloomberg Markets https://www.bloomberg.com/news/articles/2026-05-11/petrobras-misses-profit-estimates-despite-war-driven-oil-rally\n4. NVIDIA (NASDAQ:NVDA) Trading Up 2% - What's Next? - MarketBeat\n   요약: NVIDIA (NASDAQ:NVDA) Trading Up 2% - What's Next? \u0026nbsp;\u0026nbsp; MarketBeat\n   출처: MarketBeat https://news.google.com/rss/articles/CBMimwFBVV95cUxPZmZhLXd2Y3hlSkNDTlhYOTcwc3hHT1ZDQUN2MUQ1bzVRVmhpZnZQOUdnZlphYmNTbERWUkxadnJySlRXQ1gxSHJfVjUwb2l4ckRwSmhMV21OSnhmTFp5Zml6TWNaOVA3TEp3VWhFcGQyZy1wQTdpdzdTdDYwWjVfWmdldUdQd2ZJX1ExRnZSWXIwUHA2V2M2bG0tVQ?oc=5\n5. Why Is The Trade Desk Stock Falling, and is it a Buying Opportunity?\n   요약: The Trade Desk (NASDAQ: TTD) reported quarterly results that disappointed investors.\n   출처: Nasdaq Markets https://www.nasdaq.com/articles/why-trade-desk-stock-falling-and-it-buying-opportunity\n6. Forget Tesla, Investors Should Buy Alphabet Stock Instead - The Motley Fool\n   요약: Forget Tesla, Investors Should Buy Alphabet Stock Instead \u0026nbsp;\u0026nbsp; The Motley Fool\n   출처: The Motley Fool https://news.google.com/rss/articles/CBMimAFBVV95cUxQTWd5SHdYN0duVWExSHplN2JiQXRjZ3UzWmJ6dlhkc0MtOVl1eURDdXhIazRacktFQW1udGVqeWtYQ1hQajRLdlhxOWdBX2hUaFcyYnlMdVJ0bm52cVBQNW5OdGFPbVo3bmNLZWlBYnJKc3BiRG1SenNybUxQUXNySGxPeVlhWlN5cmtzOG1qNWNCeG1RWVg2eQ?oc=5\n7. Nvidia’s CEO to Miss China Trip After Year of Travels With Trump - Bloomberg.com\n   요약: Nvidia’s CEO to Miss China Trip After Year of Travels With Trump \u0026nbsp;\u0026nbsp; Bloomberg.com\n   출처: Bloomberg.com https://news.google.com/rss/articles/CBMitgFBVV95cUxNR0V4RWFXbXBNVlFvTUVTaHBKNHUzeEk0VU1ncXN0SEwwRUpCYlpVSlFDMHFBd203LU9xblpUZkVVVlBwWEZNOGlGeU14b1lrUC14UTlKVkJleU5RLURYZTlubjZ3aHJsSWFtSTVmT2h4a0VQeW5zMTlvV3pWVl9WNXgwN3pUVVFHYUkwd0dVa1ZZUjRTaWwzUWhpS3E1bWwtOFU5Q3ZWOWRCdG5WbVlJT0d6Q0pLZw?oc=5\n8. Move Over Nvidia: Why Alphabet's Surprising Decision to Sell Custom AI Chips Changes Everything. - AOL.com\n   요약: Move Over Nvidia: Why Alphabet's Surprising Decision to Sell Custom AI Chips Changes Everything. \u0026nbsp;\u0026nbsp; AOL.com\n   출처: AOL.com https://news.google.com/rss/articles/CBMif0FVX3lxTFBUMTJaRGR1OVBqckphRkEwSDI2ZnZUTTNMcEp5aWxYajV3b0dzWm93UktaOXN5UWExUG9paGZGWkw4QVNvamstQUllcUdqM3ZLSjNIcDRtM2g3RDZORXZrZGdad2tacXVSazZtX2RSTjZqLUFzanhRRzZxMU1DWXc?oc=5\n9. Dow Jones Futures: AI, Chip Stocks Shrug Off Oil Prices, Trump Comments; CPI Inflation Due - Investor's Business Daily\n   요약: Dow Jones Futures: AI, Chip Stocks Shrug Off Oil Prices, Trump Comments; CPI Inflation Due \u0026nbsp;\u0026nbsp; Investor's Business Daily\n   출처: Investor's Business Daily https://news.google.com/rss/articles/CBMi0gFBVV95cUxORFF1d2dFQ2s5QVR2ODk1WlVCZVNUT2Q4bWk5NmhiVlJnVDlkVWhQMEVvRDNxaDlOSk5odGdhOFBHNjZJZkl6RFdndTFweWJoRFpneDVHZEhjWURIbjhwSkRyZy1aSUE1cWFlWC1DMmFWUnpLRG5yMWFIZGEwc2pGYnFIZnFGSl9Ec3pIOVJLc2puSU4zNlVINU4tdFFxeXRmR2E2THV5OXFJUTl5Y3JXYVVscjU1dmlfYy1GZ25SY05yUWhpOERDRmpVd1Y0eXdwZXc?oc=5\n10. Stock market today: Dow, S\u0026P 500, Nasdaq futures edge up as Wall Street braces for CPI report - Yahoo Finance\n   요약: Stock market today: Dow, S\u0026P 500, Nasdaq futures edge up as Wall Street braces for CPI report \u0026nbsp;\u0026nbsp; Yahoo Finance\n   출처: Yahoo Finance https://news.google.com/rss/articles/CBMi2wFBVV95cUxOdWNiVEFRQXptZV9LbHFodGlRNVNNRTQzMTFCZ0pjU3k2V3VHWEZlc2pTRkRFbEs3SFpDN0pIZGdiaUZzYW1mNWpwRjRGSHJqNlFYcHpnekIzM1ZWNldlcU12QmhCVGhrZl80VHc5M3VtLTNKdElVa01WMVlqS0h3SmNidzY0YXlWYVVBWjVwVzlkYmF0aXlMdkh2M2UxZ2lxUmFmU29fX015YVhjOGQ4MnNKNl9Sb1dyR2QtbFJpckZpX19qeHFFcEVEWGMzNk5zSmdkXzM4LUJZN1E?oc=5\n\n관심 기술주\n- 엔비디아: 219.44 (+10.56%) / Nvidia’s Jensen Huang Excluded From Trump’s China Business Delegation - bloomingbit (bloomingbit)\n- 애플: 292.68 (+5.73%) / Apple to pay $250 for alleged false advertising - Denison Forum (Denison Forum)\n- 테슬라: 445 (+13.37%) / U.S. Stock Market set to undergo big correction? Should S\u0026P 500, Nasdaq investors worry? Experts reveal de - economicti…\n- S\u0026P500: 7,413 (+2.95%) / U.S. Stock Market set to undergo big correction? Should S\u0026P 500, Nasdaq investors worry? Experts reveal de - economicti…\n- QQQ: 713.29 (+6.01%) / Market Outlook: Nasdaq 100 seen as a top AI investment play, Citi says - BNN Bloomberg (BNN Bloomberg)\n- QQQM: 293.71 (+6.01%) / Market Outlook: Nasdaq 100 seen as a top AI investment play, Citi says - BNN Bloomberg (BNN Bloomberg)\n\n오늘 뜨는 종목 TOP3\n- 엔비디아: Nvidia’s Jensen Huang Excluded From Trump’s China Business Delegation - bloomingbit (출처: bloomingbit)\n- 테슬라: U.S. Stock Market set to undergo big correction? Should S\u0026P 500, Nasdaq investors worry? Experts reveal de - economicti… (출처: economictimes.com)\n- 애플: Apple to pay $250 for alleged false advertising - Denison Forum (출처: Denison Forum)\n\n관련 기사\n- bloomingbit: S\u0026P 500, Nasdaq Hit Fresh Records as Chip Rally Offsets Middle East Tensions - bloomingbit https://news.google.com/rss/articles/CBMiVEFVX3lxTE12RjNKMC1xYi1lVTFuVm9tcDFzYU9HX1hpOXU4N0dsMXVFSFJ2VWNfQ1RzSEE4YXlrM1F1Uk1kWm00aV8xTi0xV3BJdkpoZkVYdFlSWA?oc=5\n- Nasdaq Markets: Malaysia Bourse May See Mild Upside On Tuesday https://www.nasdaq.com/articles/malaysia-bourse-may-see-mild-upside-tuesday\n- inc.com: Jensen Huang Told the Class of 2026 How to Harness a ‘Once-in-a-Generation Opportunity' in Just 3 Words - inc.com https://news.google.com/rss/articles/CBMi2wFBVV95cUxQY21yQWlhdWhZQ3lTMU1seW9CdDJ0MnhMWUJJVmJuQ1p4dHNuQTV4eG43dTFZR1FTbzl4V0lONmQ4Z3BrSkU1cFJwdU5DT0hjc0xHUUF6T0hKSF9FZWJrWUx2bU9wZk80UjFQYWJrVTVLUnREN3JQbTI3YnctLXlCX3ZSaHYwTFZ1dkcxZm4tUV9GTnV1SFc4Y0x5YkxkVE9pUFJ3N3d4MmYzazJJNVRKOE5ZbFBZckxhVEI0MWRHNThKOU9NSUFPNll2ejdINlI5MFJBZ29wdlBsVGM?oc=5\n- TechRadar: Nvidia GeForce NOW data breach confirmed — but luckily most of us will be safe, here's why - TechRadar https://news.google.com/rss/articles/CBMiwwFBVV95cUxQb0xKaEJ3XzdrVWVsazJxLTBGZGxVcV9OWUllSnpXZjN0ekstT3FBck5mQ2d3czdFUXFUa0JUenB0UDFjMkJrbWxOMG9SZ292cUxGWVMtaG9tTFZhdFVKdTBrT1BGcTQycXA2V1o2NWs5aF9UMjhJLS1TaHhvRnN5TzJaVDhXZjllb0RGSjhEMmJLSFhVcUhfYkJRMnVVU3RMZFBHVFFEWS1mMjNJSFlKUWRxcXdrTld0cm44bWFmclFTZXM?oc=5\n- Yahoo Finance: SanDisk Did In Months What Nvidia Took 9 Years To Pull Off — And The Chart Looks Almost Unreal - Yahoo Finance https://news.google.com/rss/articles/CBMimwFBVV95cUxNOHJhbHczNGc4NkdvcmszU2s4VGRRdmhid0k2dWJKMzJhUzhMS3llbW1CcGMwcktqa2hNQURjbEtvYVJwZTgteVNHY1dVRVZQV3RPTGZaenRKd3pfV2RBMlZXU2dpbUI1NFpkeFVDUUtEd3Y1OWxVTWFoQXVfWDFVcmc4V1NValZ3Q3RMamVLeDZIY2I1bU1pcGlIcw?oc=5\n- Bloomberg Markets: Gold Steady as Traders Track Hormuz Stalemate, Inflation Risks https://www.bloomberg.com/news/articles/2026-05-11/gold-steady-as-traders-track-hormuz-stalemate-inflation-risks\n- The Motley Fool: Should You Really Ignore Palantir's Steep Valuation and Buy the Stock? Here's What History Says. - The Motley Fool https://news.google.com/rss/articles/CBMimAFBVV95cUxOQnk0SVVYUXk4M3ZFSE1WNUpmWkZuUnhjRV90cWVnX0ZmVVBHdXAtYUZCYzVSdHJmOElWNXRGSjFienYyajh5OGRibUluUUlrNGdjSkMzcnRraTFDVTR3SjJ5amNQb3pJTmtOZlFtWnA3U0o2Sm9JcklVdWdNeElxdEEyNlNVZ0g1VTVQX0FKU3hEZk8wQS1GSQ?oc=5\n- AOL.com: Stock Market Today, May 8: Nasdaq Gains 1.7% on AI Demand and Strong Jobs Data - AOL.com https://news.google.com/rss/articles/CBMidkFVX3lxTE9keEZIdjlOYU1BVnM4ZUhvdDFPeVU2dmtVVlNFTHY4c0t3RnM4X2pycjlOMmxNRkJVX0hLbnR3Qnp1UUJ1QXFUcE9TUDlFR05qRndmU2FoQTliOFdlMnNEcnltWjJmY2VlU0ZwWjVqcnRUbnl4aUE?oc=5\n- TradingView: Return on invested capital % of WISE GROUP PLC – NASDAQ:WSE - TradingView https://news.google.com/rss/articles/CBMiqwFBVV95cUxPTFAtSnpLOTdCaFJGa1gtWjEtbTY5NFVCOGNJdGxQYlEydENuT3o0dURhRlNEdDJUTFJ1MkxMSTczWTl1eUdxb1RWYnp6cUtvTDVHejFSWDBfM0dUcGtaZnVrQXFoYnd3dXFjYUVqX3ZBdjFpQUxzNjhzX3Vtb3VCb0tWdFptUHd1Z3JaMVFxNWZrdVkxQm5iUW12b0J5QmFnbmF6ZVdZUXhYY3c?oc=5\n- Tech Funding News: OpenAI takes lion’s share of NVIDIA’s $40B investment playbook. Here are the other startups it has backed - Tech Funding News https://news.google.com/rss/articles/CBMihgFBVV95cUxOeDBrM1VOV3BPbi1BUFhBczZfOG5DMElhNkVCT2s2ay1XUlZHMExIVEtUMHZMczFnaHYwTDE1dHNjTVdnWW44V1VHNkN3ZkdkTUFwNzl4c2F4cjVEcFl2Q1dNdW56Q1BFM2s1Yml0SGJ5Qm1wVUhRMktReDBTT00wNWJ5M3RaZw?oc=5\n\n방향성\n- 미국 기술주와 AI 반도체 흐름은 한국 반도체 대형주의 초반 수급에 영향을 줄 가능성이 큼. 현재 수집 데이터 기준 방향성은 상승 흐름.\n- HBM/GPU 관련 뉴스가 확인되어 삼성전자, SK하이닉스와 장비주에는 뉴스 민감도가 커질 수 있음. 다만 환율과 외국인 수급 확인 전까지 단정은 제한적."},{"version":1,"type":"kr","title":"한국 장마감","date":"2026-05-12","generatedAt":"2026-05-12T00:32:23.964Z","generatedAtKst":"2026-05-12 09:32","timezone":"Asia/Seoul","trigger":"manual","schedule":"18:30","quoteSource":"Yahoo Finance","summary":{"oneLine":"코스피/코스닥 상승 흐름. AI 반도체 뉴스 유입 확인","marketFlow":"코스피 +14.59%, 코스닥 +0.84%","chipNews":"AI 불장 올라탄 삼성전자·SK하이닉스…\"단군 이래 최고의 기회\" - 이투데이 (이투데이)","outsideInterest":"카카오: 카카오, 비수도권 청소년 대상 'AI 루키 캠프' 2기 모집 - 전자신문 (출처: 전자신문)","collectedNewsCount":357},"mainNews":[{"id":"b9cac47f5085","title":"카카오, 비수도권 청소년 대상 'AI 루키 캠프' 2기 모집 - 전자신문","summary":"카카오, 비수도권 청소년 대상 'AI 루키 캠프' 2기 모집 \u0026nbsp;\u0026nbsp; 전자신문","link":"https://news.google.com/rss/articles/CBMiTkFVX3lxTE9fMnNiVURNY3RqZ1JGaVIzZC0wSS0tTUkyRWRjZElaakoxNFZyTWRENDJ5M0dOb29LQ1M2UWlMMlBFWWFXYXZoUkZ2Yk9XQQ?oc=5","source":"전자신문","sourceUrl":"https://www.etnews.com","feed":"Google News - Korea platform tech","publishedAt":"2026-05-12T00:30:32.000Z"},{"id":"83c8306aa08e","title":"코스피, 7999선까지 올랐다…'꿈의 8000피' 눈앞 - 머니투데이 - 머니투데이","summary":"코스피, 7999선까지 올랐다…'꿈의 8000피' 눈앞 - 머니투데이 \u0026nbsp;\u0026nbsp; 머니투데이","link":"https://news.google.com/rss/articles/CBMiaEFVX3lxTE5Td3pJY1JsLXFJOWRLOWgzNTNOUUM5cmR5NTdyRzRaWENoczFTWXVURktjOGd6amx4SDlIaGU3MjNWcFFWSmE2R19hUHowLUdLclJVaGhMLTl5TXNUVjlfbUhvc0NjN0Jm0gFuQVVfeXFMTldiSDdiM2NhenB4ZUM5MXYwUFhEUVBWS1p6U1VDbHh1cndtb0NReFVlYXZ3N3p6cjZVcnl0blVkVW5nQWVkTU9CSFVJQ09CSE92LWI3djAwenJtaXZyM3hYRXdUYm1PT1JFeU10Zmc?oc=5","source":"머니투데이","sourceUrl":"https://www.mt.co.kr","feed":"Google News - Korea market","publishedAt":"2026-05-12T00:28:50.000Z"},{"id":"624cbeec1ae5","title":"카카오, 비수도권 청소년 AI 인재 키운다 - 서울경제TV","summary":"카카오, 비수도권 청소년 AI 인재 키운다 \u0026nbsp;\u0026nbsp; 서울경제TV","link":"https://news.google.com/rss/articles/CBMiZEFVX3lxTE4wODJ3STIyRHdQZmJqaGNsWllwRi1fMjZSVnhRUUVOVzVsQ01zb3hzeVhSTFpxTjlBZU5zN1ZwajhQRzJTVzgxdlZJdkR5N055NWk5N1YtQjduRzY1VEswWHlic1I?oc=5","source":"서울경제TV","sourceUrl":"https://www.sentv.co.kr","feed":"Google News - Korea platform tech","publishedAt":"2026-05-12T00:28:34.000Z"},{"id":"6d8755ce6ab5","title":"“코스피 아직 낮은 수준…금투세 때 아니야” 구윤철의 말 - 문화일보","summary":"“코스피 아직 낮은 수준…금투세 때 아니야” 구윤철의 말 \u0026nbsp;\u0026nbsp; 문화일보","link":"https://news.google.com/rss/articles/CBMiUEFVX3lxTE5zY1BhVHkxd1kzTUtxLTVNeUpLblY1VTZOTzhkdm9pVnUyNnN1Z0RDU2JrYjNIbV84NmF0bzFkQmdZVGt6V3N4akdyNzFBR0hK?oc=5","source":"문화일보","sourceUrl":"https://www.munhwa.com","feed":"Google News - Korea market","publishedAt":"2026-05-12T00:28:15.000Z"},{"id":"2292e719c8f3","title":"코스피, 8000 고지 도전...톱 10 동반상승 '현대중공업 5% ↑' - 오피니언뉴스","summary":"코스피, 8000 고지 도전...톱 10 동반상승 '현대중공업 5% ↑' \u0026nbsp;\u0026nbsp; 오피니언뉴스","link":"https://news.google.com/rss/articles/CBMickFVX3lxTE9kZXpCN1lIMnNnaW1tTkJndVRtU1hic3E0SHJNTmJ1elU5cnR2a1R2NjN4UkhDbk94bG5LV2JPd3JtaHA5dTZ5RksxOHJYQUpvV0lUQWxvZVd4MEhHNlRpeDh4ZERtWEVzcXVMbGVrZlEtQQ?oc=5","source":"오피니언뉴스","sourceUrl":"https://www.opinionnews.co.kr","feed":"Google News - Korea market","publishedAt":"2026-05-12T00:27:53.000Z"},{"id":"2652b2d42e32","title":"[포토] 코스피 이끄는 투톱 '삼닉스' - 아시아경제","summary":"[포토] 코스피 이끄는 투톱 '삼닉스' \u0026nbsp;\u0026nbsp; 아시아경제","link":"https://news.google.com/rss/articles/CBMiYEFVX3lxTFBRRXp2M1g0WU0tRjEyOU01eFhmcFJ3dGxtenpWYXlVdGhUV1RsdE1vWkhsbDBvMEJxRGRHT0hkMlpvX0M3X0QtQ2dId2kyM0tBMGpjSmY1WjhsVDFnMFdJYw?oc=5","source":"아시아경제","sourceUrl":"https://www.asiae.co.kr","feed":"Google News - Korea market","publishedAt":"2026-05-12T00:27:50.000Z"},{"id":"a6a3fa9592e0","title":"네이버클라우드, 국내 최초 서버리스 DB 출시… 쓴 만큼만 낸다 - ER 이코노믹리뷰","summary":"네이버클라우드, 국내 최초 서버리스 DB 출시… 쓴 만큼만 낸다 \u0026nbsp;\u0026nbsp; ER 이코노믹리뷰","link":"https://news.google.com/rss/articles/CBMibEFVX3lxTE1jcEs3RFBjN0FBbHRGVVpyS1ExTy1hZ0I3N1pLNVdrckczdmc3NWc4NmxoSHhkTUtoSVUxSzhTQ21DOHBNajdKZ3lBZlFVZUxNVjl3SEJCcjNTekhaaGpXZExUTGdlTkxJcFVtQg?oc=5","source":"ER 이코노믹리뷰","sourceUrl":"https://www.econovill.com","feed":"Google News - Korea platform tech","publishedAt":"2026-05-12T00:27:47.000Z"},{"id":"d51a9ff7c70d","title":"‘파죽지세’ 한국 증시 시총, 대만도 제치고 6위 - KBS 뉴스","summary":"‘파죽지세’ 한국 증시 시총, 대만도 제치고 6위 \u0026nbsp;\u0026nbsp; KBS 뉴스","link":"https://news.google.com/rss/articles/CBMiW0FVX3lxTE9ndnIxd1pXczQ3VkNDZ01TSmQ3WEZSZndIQWxlRDhNMGNtRG5MZTR0bUZfbHBPakhQLV8xX3R3Q2V1NU9ROUVFbGl2eFMtSnR1SXR5ajVZTERVR0U?oc=5","source":"KBS 뉴스","sourceUrl":"https://news.kbs.co.kr","feed":"Google News - Korea market","publishedAt":"2026-05-12T00:26:00.000Z"},{"id":"382958f7d3d4","title":"[포토] ‘8천 육박’ 코스피, 오늘도 장중 최고치 - 브릿지경제","summary":"[포토] ‘8천 육박’ 코스피, 오늘도 장중 최고치 \u0026nbsp;\u0026nbsp; 브릿지경제","link":"https://news.google.com/rss/articles/CBMiWkFVX3lxTE9qOVZmVnRPMVpPcW9ybERkTFNqdVJObHhHeDRhWmtZZG5EaFFlY240ajlscW9SZXkxN3lUOEZPbHNQZVNiZHVCVWVQVGlWSUo0OXd5NlJtbWlJdw?oc=5","source":"브릿지경제","sourceUrl":"https://www.viva100.com","feed":"Google News - Korea market","publishedAt":"2026-05-12T00:26:00.000Z"},{"id":"cc6453b4e7b2","title":"[AI서머리] 카카오, 비수도권 청소년 AI 루키 캠프 2기‧알토대·헬싱키경제대 MBA, 가을학기 모집 - 스타트업레시피","summary":"[AI서머리] 카카오, 비수도권 청소년 AI 루키 캠프 2기‧알토대·헬싱키경제대 MBA, 가을학기 모집 \u0026nbsp;\u0026nbsp; 스타트업레시피","link":"https://news.google.com/rss/articles/CBMiV0FVX3lxTE9JUmRzbW1FTWRxOEo1OHlJNE1NdjFOREhOcjlERDF1VnlsLS1sMXZmVkw5UnMyZUVrWC1MZ2lJa1BFNDVmdUdSVHJjSG55M3FGZ0lURS1Ddw?oc=5","source":"스타트업레시피","sourceUrl":"https://startuprecipe.co.kr","feed":"Google News - Korea platform tech","publishedAt":"2026-05-12T00:24:11.000Z"}],"watchlist":[{"symbol":"005930.KS","name":"삼성전자","quote":{"symbol":"005930.KS","name":"삼성전자","price":288000,"previousClose":232500,"change":55500,"changePercent":23.870967741935484,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:23.000Z","source":"Yahoo Finance"},"reason":"AI 불장 올라탄 삼성전자·SK하이닉스…\"단군 이래 최고의 기회\" - 이투데이 (이투데이)","reasonSource":"이투데이","reasonLink":"https://news.google.com/rss/articles/CBMidEFVX3lxTFA2UV8ycC1kUi13WDFZV0hfNGNyQllhQ0JSNllOZHdlZXZZTmJnaDBnZEVyYnA1R2o1bFRUN2dZaWJ1bjBwQ0wtNWstY3JVV25wRXJMamxLZ0xzYURYTjdSUmRxMFFDQnhyNU1YV0RNdWZyNUVP?oc=5","matchedNewsCount":63},{"symbol":"000660.KS","name":"SK하이닉스","quote":{"symbol":"000660.KS","name":"SK하이닉스","price":1949000,"previousClose":1447000,"change":502000,"changePercent":34.69246717346234,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:23.000Z","source":"Yahoo Finance"},"reason":"AI 불장 올라탄 삼성전자·SK하이닉스…\"단군 이래 최고의 기회\" - 이투데이 (이투데이)","reasonSource":"이투데이","reasonLink":"https://news.google.com/rss/articles/CBMidEFVX3lxTFA2UV8ycC1kUi13WDFZV0hfNGNyQllhQ0JSNllOZHdlZXZZTmJnaDBnZEVyYnA1R2o1bFRUN2dZaWJ1bjBwQ0wtNWstY3JVV25wRXJMamxLZ0xzYURYTjdSUmRxMFFDQnhyNU1YV0RNdWZyNUVP?oc=5","matchedNewsCount":36},{"symbol":"035720.KS","name":"카카오","quote":{"symbol":"035720.KS","name":"카카오","price":44400,"previousClose":47100,"change":-2700,"changePercent":-5.7324840764331215,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:15.000Z","source":"Yahoo Finance"},"reason":"카카오, 비수도권 청소년 대상 'AI 루키 캠프' 2기 모집 - 전자신문 (전자신문)","reasonSource":"전자신문","reasonLink":"https://news.google.com/rss/articles/CBMiTkFVX3lxTE9fMnNiVURNY3RqZ1JGaVIzZC0wSS0tTUkyRWRjZElaakoxNFZyTWRENDJ5M0dOb29LQ1M2UWlMMlBFWWFXYXZoUkZ2Yk9XQQ?oc=5","matchedNewsCount":70},{"symbol":"035420.KS","name":"네이버","quote":{"symbol":"035420.KS","name":"네이버","price":209000,"previousClose":209000,"change":0,"changePercent":0,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:22.000Z","source":"Yahoo Finance"},"reason":"네이버클라우드, 국내 최초 서버리스 DB 출시… 쓴 만큼만 낸다 - ER 이코노믹리뷰 (ER 이코노믹리뷰)","reasonSource":"ER 이코노믹리뷰","reasonLink":"https://news.google.com/rss/articles/CBMibEFVX3lxTE1jcEs3RFBjN0FBbHRGVVpyS1ExTy1hZ0I3N1pLNVdrckczdmc3NWc4NmxoSHhkTUtoSVUxSzhTQ21DOHBNajdKZ3lBZlFVZUxNVjl3SEJCcjNTekhaaGpXZExUTGdlTkxJcFVtQg?oc=5","matchedNewsCount":40}],"trendingTop3":[{"symbol":"035720.KS","name":"카카오","quote":{"symbol":"035720.KS","name":"카카오","price":44400,"previousClose":47100,"change":-2700,"changePercent":-5.7324840764331215,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:15.000Z","source":"Yahoo Finance"},"isWatchlist":true,"reason":"카카오, 비수도권 청소년 대상 'AI 루키 캠프' 2기 모집 - 전자신문","source":"전자신문","link":"https://news.google.com/rss/articles/CBMiTkFVX3lxTE9fMnNiVURNY3RqZ1JGaVIzZC0wSS0tTUkyRWRjZElaakoxNFZyTWRENDJ5M0dOb29LQ1M2UWlMMlBFWWFXYXZoUkZ2Yk9XQQ?oc=5"},{"symbol":"005930.KS","name":"삼성전자","quote":{"symbol":"005930.KS","name":"삼성전자","price":288000,"previousClose":232500,"change":55500,"changePercent":23.870967741935484,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:23.000Z","source":"Yahoo Finance"},"isWatchlist":true,"reason":"AI 불장 올라탄 삼성전자·SK하이닉스…\"단군 이래 최고의 기회\" - 이투데이","source":"이투데이","link":"https://news.google.com/rss/articles/CBMidEFVX3lxTFA2UV8ycC1kUi13WDFZV0hfNGNyQllhQ0JSNllOZHdlZXZZTmJnaDBnZEVyYnA1R2o1bFRUN2dZaWJ1bjBwQ0wtNWstY3JVV25wRXJMamxLZ0xzYURYTjdSUmRxMFFDQnhyNU1YV0RNdWZyNUVP?oc=5"},{"symbol":"035420.KS","name":"네이버","quote":{"symbol":"035420.KS","name":"네이버","price":209000,"previousClose":209000,"change":0,"changePercent":0,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:22.000Z","source":"Yahoo Finance"},"isWatchlist":true,"reason":"네이버클라우드, 국내 최초 서버리스 DB 출시… 쓴 만큼만 낸다 - ER 이코노믹리뷰","source":"ER 이코노믹리뷰","link":"https://news.google.com/rss/articles/CBMibEFVX3lxTE1jcEs3RFBjN0FBbHRGVVpyS1ExTy1hZ0I3N1pLNVdrckczdmc3NWc4NmxoSHhkTUtoSVUxSzhTQ21DOHBNajdKZ3lBZlFVZUxNVjl3SEJCcjNTekhaaGpXZExUTGdlTkxJcFVtQg?oc=5"}],"relatedArticles":[{"id":"aabb0f36b308","title":"[포토] 거침없는 코스피 - 아시아경제","summary":"[포토] 거침없는 코스피 \u0026nbsp;\u0026nbsp; 아시아경제","link":"https://news.google.com/rss/articles/CBMiYEFVX3lxTE11YUV4M1ZJSERTM2FFWmVLay1xYl82REN1ekdaWExqLVFTZ1A3WEtjME5ZVy1QeDAzWkg1VzNuRFVoczJ3WXZ2SXZVd3l4WF9PRURBN1V1RUwyX1F0M0R4UA?oc=5","source":"아시아경제","sourceUrl":"https://www.asiae.co.kr","feed":"Google News - Korea market","publishedAt":"2026-05-12T00:26:36.000Z"},{"id":"2bd2f190533b","title":"코스피 ‘8000 시대’ 초읽기…개장 직후 사상 첫 7999.67까지 치솟아 - 인더스트리뉴스","summary":"코스피 ‘8000 시대’ 초읽기…개장 직후 사상 첫 7999.67까지 치솟아 \u0026nbsp;\u0026nbsp; 인더스트리뉴스","link":"https://news.google.com/rss/articles/CBMickFVX3lxTE0xbEhadHVIQlpieVBJS2ZCVUtkWXNvQTZpOHZ5RWh0aGhvV0RMSEk3UnRCQk8xX0FLcS1JTlMtalc3YVZFZzVjcF9DTTduMFpsYklxRV9FQ2tERGhYNGdpelVFbG5lRmlSV2V6TnhSc3ZxUQ?oc=5","source":"인더스트리뉴스","sourceUrl":"https://www.industrynews.co.kr","feed":"Google News - Korea market","publishedAt":"2026-05-12T00:24:04.000Z"},{"id":"e61a36feb71d","title":"카카오뱅크, 신규 서비스 확대로 중장기 성장 기대 - 네이트","summary":"카카오뱅크, 신규 서비스 확대로 중장기 성장 기대 \u0026nbsp;\u0026nbsp; 네이트","link":"https://news.google.com/rss/articles/CBMiU0FVX3lxTFBCR2NsYzRON3d4Y0Mxa3hwRG02SDRYN1dBa2J1RmtrZElJZlV3N3ZRUi1IWXRZWVhoU0d6Ynp0UXNHbl9WNTE0VTNEeFJ3ajh2Mjg0?oc=5","source":"네이트","sourceUrl":"https://news.nate.com","feed":"Google News - Korea platform tech","publishedAt":"2026-05-12T00:24:00.000Z"},{"id":"e2aeefe636ee","title":"코스피 1.68% 오른 7953.41 개장…사상 첫 7900선 돌파 - 블루밍비트","summary":"코스피 1.68% 오른 7953.41 개장…사상 첫 7900선 돌파 \u0026nbsp;\u0026nbsp; 블루밍비트","link":"https://news.google.com/rss/articles/CBMiUEFVX3lxTE9UX3ZVTUh1MDQzTklmdjJnY2Jsak00SVNraVJocVR1d29mdnZlekM5aTR5SHBrWld4Sk1ZRkMwcElFTFAzMjgxYXdWTW5Xdzlz?oc=5","source":"블루밍비트","sourceUrl":"https://bloomingbit.io","feed":"Google News - Korea market","publishedAt":"2026-05-12T00:23:53.000Z"},{"id":"f0d522468990","title":"코스피, 7999까지 오르며 또 사상 최고치…'팔천피' 돌파는 外人 매도에 '주춤' - newsis.com","summary":"코스피, 7999까지 오르며 또 사상 최고치…'팔천피' 돌파는 外人 매도에 '주춤' \u0026nbsp;\u0026nbsp; newsis.com","link":"https://news.google.com/rss/articles/CBMiYEFVX3lxTE1tZHlTVmpkOVBWLV9oMERvRzlodVk2YVlDTlRROGZJalR4bGVNNUhNbnh4a2lXVjhCaDQtcFUySXZ2S3RNeFBRZk14X3JOcFMyb1h0empwdlBlZGRBLXdldNIBeEFVX3lxTE9NWjVzZE5SUFdmWTJCN0U0T2d2OXRZUW94V2J5dzRiM2FVOFVYVXMwVng0cjRRSDQ2SHdjQU5FZk4wdE9aVDB4ZzA5N3UyaGxiLVNVbmh5WXpHMk9TRzU1NHo3NWxVMjdlM0hjT0RaTVpZY0RSNjVHMg?oc=5","source":"newsis.com","sourceUrl":"https://www.newsis.com","feed":"Google News - Korea market","publishedAt":"2026-05-12T00:23:04.000Z"},{"id":"e83d73f4ade6","title":"AI 불장 올라탄 삼성전자·SK하이닉스…\"단군 이래 최고의 기회\" - 이투데이","summary":"AI 불장 올라탄 삼성전자·SK하이닉스…\"단군 이래 최고의 기회\" \u0026nbsp;\u0026nbsp; 이투데이","link":"https://news.google.com/rss/articles/CBMidEFVX3lxTFA2UV8ycC1kUi13WDFZV0hfNGNyQllhQ0JSNllOZHdlZXZZTmJnaDBnZEVyYnA1R2o1bFRUN2dZaWJ1bjBwQ0wtNWstY3JVV25wRXJMamxLZ0xzYURYTjdSUmRxMFFDQnhyNU1YV0RNdWZyNUVP?oc=5","source":"이투데이","sourceUrl":"https://www.etoday.co.kr","feed":"Google News - Korea AI semiconductor","publishedAt":"2026-05-12T00:23:00.000Z"},{"id":"ec534d5e0bfd","title":"코스피, 사상 첫 7,900선 돌파…‘8천피’ 턱밑 - KBS 뉴스","summary":"코스피, 사상 첫 7,900선 돌파…‘8천피’ 턱밑 \u0026nbsp;\u0026nbsp; KBS 뉴스","link":"https://news.google.com/rss/articles/CBMiW0FVX3lxTE0zZUgyNllvbmxBRDEycDRxcG1fZTR0OVF0dU5USXI5a2wxRndEMThzZEZ6bTNlNXhaRS1YRnpWUGhhbVVyQ2w0dlo5UlV4N2txa2JYeGVIQl9CTm8?oc=5","source":"KBS 뉴스","sourceUrl":"https://news.kbs.co.kr","feed":"Google News - Korea market","publishedAt":"2026-05-12T00:22:00.000Z"},{"id":"a0fec5765180","title":"비수도권 청소년 AI 교육 격차 해소… ‘카카오 AI 루키 캠프’ 2기 모집 - 스포츠경향","summary":"비수도권 청소년 AI 교육 격차 해소… ‘카카오 AI 루키 캠프’ 2기 모집 \u0026nbsp;\u0026nbsp; 스포츠경향","link":"https://news.google.com/rss/articles/CBMiXkFVX3lxTE1vVS14QnVjTkRIeFNLc1pvZDY3c1ItYlZtM05uenoxYTJwTWFhUE1Dc2dGemVvbGZtUU5iaWpfRUVIZHFZVGhHYzdhUkpVVS1NLUgweElXbjBaZ3h1RUHSAWNBVV95cUxNMXpGbkIzZXNxUGRaNDBaZlVmc1ZtUHR2NFZETUI5Y204c1FQa3pFZm1mOWRuRzR1MHRteVVHXzB0Q3ZZT3ZWUGJwQXBrUnptVlJtV0loN0tqbE1SakVuUUZVTFU?oc=5","source":"스포츠경향","sourceUrl":"https://sports.khan.co.kr","feed":"Google News - Korea platform tech","publishedAt":"2026-05-12T00:22:00.000Z"},{"id":"549719ac566b","title":"[포토] 8000피 앞 숨 고르는 코스피 - 전자신문","summary":"[포토] 8000피 앞 숨 고르는 코스피 \u0026nbsp;\u0026nbsp; 전자신문","link":"https://news.google.com/rss/articles/CBMiTkFVX3lxTE1ReDdNd2g0TkIxdzc1alJDNUFxaVZMcUhhWV9jczZlaXBRSE9Ua1NORlZNWUpfdzFubE0wdV9tNWVKSlgzWG85cUE4M1gtZw?oc=5","source":"전자신문","sourceUrl":"https://www.etnews.com","feed":"Google News - Korea market","publishedAt":"2026-05-12T00:21:47.000Z"},{"id":"78d747a7bdb7","title":"삼성전자(005930) - 매일경제 마켓","summary":"삼성전자(005930) \u0026nbsp;\u0026nbsp; 매일경제 마켓","link":"https://news.google.com/rss/articles/CBMimwFBVV95cUxOTWd6VndtejZRU0c2cVlxRjZLUkUydUlIQWstLUZIaE12bVpRMVNsWUNkN2JQZm5tWjBfaU5YeEtRSHlHeE5iSXp2aDM0M0JPVEU2VzVkQVU5SExjRnRuMHZzT00wTnpmSlVlVFlOdEpqVkFTWER3U0Zmc3JLTmdZZ1hmNWpqUmxCTVc0cXkxZWNOT3Y2SklyOGt1UQ?oc=5","source":"매일경제 마켓","sourceUrl":"https://stock.mk.co.kr","feed":"Google News - Korea AI semiconductor","publishedAt":"2026-05-12T00:21:35.000Z"}],"outlook":["한국 장마감 흐름은 미국 프리마켓에서 반도체와 플랫폼주 심리에 참고 재료가 될 수 있음. 현재 수집 데이터 기준 방향성은 상승 흐름.","한국 HBM/AI 반도체 뉴스가 확인되어 미국 NVDA, MU, AVGO 등 관련 종목의 투자심리와 함께 볼 필요가 있음."],"sourceStats":[{"source":"Maeil Business","count":49},{"source":"v.daum.net","count":25},{"source":"Chosunbiz","count":16},{"source":"newsis.com","count":12},{"source":"전자신문","count":11},{"source":"뉴스1","count":10},{"source":"Investing.com Korea","count":10},{"source":"네이트","count":9},{"source":"연합뉴스","count":8},{"source":"아시아경제","count":6},{"source":"서울경제TV","count":5},{"source":"디지털투데이","count":5},{"source":"한국경제","count":5},{"source":"서울경제","count":5},{"source":"조선일보","count":5},{"source":"한겨레","count":5},{"source":"글로벌이코노믹","count":5},{"source":"동아일보","count":4},{"source":"매일경제","count":4},{"source":"연합인포맥스","count":4}],"feedStatus":[{"feed":"Google News - Korea market","ok":true,"count":100},{"feed":"Google News - Korea AI semiconductor","ok":true,"count":100},{"feed":"Google News - Korea platform tech","ok":true,"count":100},{"feed":"Naver Finance","ok":true,"count":0},{"feed":"Investing.com Korea","ok":true,"count":10},{"feed":"Maeil Business","ok":true,"count":50}],"warnings":[],"quotes":[{"symbol":"^KS11","name":"코스피","price":7949.44,"previousClose":6936.99,"change":1012.4499999999998,"changePercent":14.594946799692659,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:20.000Z","source":"Yahoo Finance"},{"symbol":"^KQ11","name":"코스닥","price":1223.91,"previousClose":1213.74,"change":10.170000000000073,"changePercent":0.837905976568299,"currency":"KRW","exchangeName":"KOE","marketTime":"2026-05-12T00:12:20.000Z","source":"Yahoo Finance"},{"symbol":"005930.KS","name":"삼성전자","price":288000,"previousClose":232500,"change":55500,"changePercent":23.870967741935484,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:23.000Z","source":"Yahoo Finance"},{"symbol":"000660.KS","name":"SK하이닉스","price":1949000,"previousClose":1447000,"change":502000,"changePercent":34.69246717346234,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:23.000Z","source":"Yahoo Finance"},{"symbol":"035720.KS","name":"카카오","price":44400,"previousClose":47100,"change":-2700,"changePercent":-5.7324840764331215,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:15.000Z","source":"Yahoo Finance"},{"symbol":"035420.KS","name":"네이버","price":209000,"previousClose":209000,"change":0,"changePercent":0,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:22.000Z","source":"Yahoo Finance"},{"symbol":"042700.KQ","name":"한미반도체","price":151000,"previousClose":378000,"change":-227000,"changePercent":-60.05291005291006,"currency":"KRW","exchangeName":"KOE","marketTime":"2024-07-19T20:00:00.000Z","source":"Yahoo Finance"},{"symbol":"403870.KQ","name":"HPSP","price":57600,"previousClose":54400,"change":3200,"changePercent":5.88235294117647,"currency":"KRW","exchangeName":"KOE","marketTime":"2026-05-12T00:12:24.000Z","source":"Yahoo Finance"},{"symbol":"058470.KQ","name":"리노공업","price":116500,"previousClose":120800,"change":-4300,"changePercent":-3.5596026490066226,"currency":"KRW","exchangeName":"KOE","marketTime":"2026-05-12T00:12:22.000Z","source":"Yahoo Finance"},{"symbol":"039030.KQ","name":"이오테크닉스","price":500000,"previousClose":475000,"change":25000,"changePercent":5.263157894736842,"currency":"KRW","exchangeName":"KOE","marketTime":"2026-05-12T00:12:23.000Z","source":"Yahoo Finance"},{"symbol":"000990.KS","name":"DB하이텍","price":178000,"previousClose":161700,"change":16300,"changePercent":10.08039579468151,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:23.000Z","source":"Yahoo Finance"},{"symbol":"011070.KS","name":"LG이노텍","price":718000,"previousClose":595000,"change":123000,"changePercent":20.672268907563023,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:24.000Z","source":"Yahoo Finance"},{"symbol":"034220.KS","name":"LG디스플레이","price":12520,"previousClose":12310,"change":210,"changePercent":1.7059301380991063,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:23.000Z","source":"Yahoo Finance"},{"symbol":"373220.KS","name":"LG에너지솔루션","price":474000,"previousClose":472000,"change":2000,"changePercent":0.423728813559322,"currency":"KRW","exchangeName":"KSC","marketTime":"2026-05-12T00:12:24.000Z","source":"Yahoo Finance"},{"symbol":"086520.KQ","name":"에코프로","price":150400,"previousClose":155800,"change":-5400,"changePercent":-3.465982028241335,"currency":"KRW","exchangeName":"KOE","marketTime":"2026-05-12T00:12:24.000Z","source":"Yahoo Finance"},{"symbol":"196170.KQ","name":"알테오젠","price":334500,"previousClose":373000,"change":-38500,"changePercent":-10.32171581769437,"currency":"KRW","exchangeName":"KOE","marketTime":"2026-05-12T00:12:24.000Z","source":"Yahoo Finance"}],"telegramText":"[한국 장마감 리포트] 2026-05-12 18:30 KST\n\n요약: 코스피/코스닥 상승 흐름. AI 반도체 뉴스 유입 확인\n- 시장: 코스피 +14.59%, 코스닥 +0.84%\n- GPU/HBM/AI: AI 불장 올라탄 삼성전자·SK하이닉스…\"단군 이래 최고의 기회\" - 이투데이 (이투데이)\n- 관심 외: 카카오: 카카오, 비수도권 청소년 대상 'AI 루키 캠프' 2기 모집 - 전자신문 (출처: 전자신문)\n\n주요 뉴스\n1. 카카오, 비수도권 청소년 대상 'AI 루키 캠프' 2기 모집 - 전자신문\n   요약: 카카오, 비수도권 청소년 대상 'AI 루키 캠프' 2기 모집 \u0026nbsp;\u0026nbsp; 전자신문\n   출처: 전자신문 https://news.google.com/rss/articles/CBMiTkFVX3lxTE9fMnNiVURNY3RqZ1JGaVIzZC0wSS0tTUkyRWRjZElaakoxNFZyTWRENDJ5M0dOb29LQ1M2UWlMMlBFWWFXYXZoUkZ2Yk9XQQ?oc=5\n2. 코스피, 7999선까지 올랐다…'꿈의 8000피' 눈앞 - 머니투데이 - 머니투데이\n   요약: 코스피, 7999선까지 올랐다…'꿈의 8000피' 눈앞 - 머니투데이 \u0026nbsp;\u0026nbsp; 머니투데이\n   출처: 머니투데이 https://news.google.com/rss/articles/CBMiaEFVX3lxTE5Td3pJY1JsLXFJOWRLOWgzNTNOUUM5cmR5NTdyRzRaWENoczFTWXVURktjOGd6amx4SDlIaGU3MjNWcFFWSmE2R19hUHowLUdLclJVaGhMLTl5TXNUVjlfbUhvc0NjN0Jm0gFuQVVfeXFMTldiSDdiM2NhenB4ZUM5MXYwUFhEUVBWS1p6U1VDbHh1cndtb0NReFVlYXZ3N3p6cjZVcnl0blVkVW5nQWVkTU9CSFVJQ09CSE92LWI3djAwenJtaXZyM3hYRXdUYm1PT1JFeU10Zmc?oc=5\n3. 카카오, 비수도권 청소년 AI 인재 키운다 - 서울경제TV\n   요약: 카카오, 비수도권 청소년 AI 인재 키운다 \u0026nbsp;\u0026nbsp; 서울경제TV\n   출처: 서울경제TV https://news.google.com/rss/articles/CBMiZEFVX3lxTE4wODJ3STIyRHdQZmJqaGNsWllwRi1fMjZSVnhRUUVOVzVsQ01zb3hzeVhSTFpxTjlBZU5zN1ZwajhQRzJTVzgxdlZJdkR5N055NWk5N1YtQjduRzY1VEswWHlic1I?oc=5\n4. “코스피 아직 낮은 수준…금투세 때 아니야” 구윤철의 말 - 문화일보\n   요약: “코스피 아직 낮은 수준…금투세 때 아니야” 구윤철의 말 \u0026nbsp;\u0026nbsp; 문화일보\n   출처: 문화일보 https://news.google.com/rss/articles/CBMiUEFVX3lxTE5zY1BhVHkxd1kzTUtxLTVNeUpLblY1VTZOTzhkdm9pVnUyNnN1Z0RDU2JrYjNIbV84NmF0bzFkQmdZVGt6V3N4akdyNzFBR0hK?oc=5\n5. 코스피, 8000 고지 도전...톱 10 동반상승 '현대중공업 5% ↑' - 오피니언뉴스\n   요약: 코스피, 8000 고지 도전...톱 10 동반상승 '현대중공업 5% ↑' \u0026nbsp;\u0026nbsp; 오피니언뉴스\n   출처: 오피니언뉴스 https://news.google.com/rss/articles/CBMickFVX3lxTE9kZXpCN1lIMnNnaW1tTkJndVRtU1hic3E0SHJNTmJ1elU5cnR2a1R2NjN4UkhDbk94bG5LV2JPd3JtaHA5dTZ5RksxOHJYQUpvV0lUQWxvZVd4MEhHNlRpeDh4ZERtWEVzcXVMbGVrZlEtQQ?oc=5\n6. [포토] 코스피 이끄는 투톱 '삼닉스' - 아시아경제\n   요약: [포토] 코스피 이끄는 투톱 '삼닉스' \u0026nbsp;\u0026nbsp; 아시아경제\n   출처: 아시아경제 https://news.google.com/rss/articles/CBMiYEFVX3lxTFBRRXp2M1g0WU0tRjEyOU01eFhmcFJ3dGxtenpWYXlVdGhUV1RsdE1vWkhsbDBvMEJxRGRHT0hkMlpvX0M3X0QtQ2dId2kyM0tBMGpjSmY1WjhsVDFnMFdJYw?oc=5\n7. 네이버클라우드, 국내 최초 서버리스 DB 출시… 쓴 만큼만 낸다 - ER 이코노믹리뷰\n   요약: 네이버클라우드, 국내 최초 서버리스 DB 출시… 쓴 만큼만 낸다 \u0026nbsp;\u0026nbsp; ER 이코노믹리뷰\n   출처: ER 이코노믹리뷰 https://news.google.com/rss/articles/CBMibEFVX3lxTE1jcEs3RFBjN0FBbHRGVVpyS1ExTy1hZ0I3N1pLNVdrckczdmc3NWc4NmxoSHhkTUtoSVUxSzhTQ21DOHBNajdKZ3lBZlFVZUxNVjl3SEJCcjNTekhaaGpXZExUTGdlTkxJcFVtQg?oc=5\n8. ‘파죽지세’ 한국 증시 시총, 대만도 제치고 6위 - KBS 뉴스\n   요약: ‘파죽지세’ 한국 증시 시총, 대만도 제치고 6위 \u0026nbsp;\u0026nbsp; KBS 뉴스\n   출처: KBS 뉴스 https://news.google.com/rss/articles/CBMiW0FVX3lxTE9ndnIxd1pXczQ3VkNDZ01TSmQ3WEZSZndIQWxlRDhNMGNtRG5MZTR0bUZfbHBPakhQLV8xX3R3Q2V1NU9ROUVFbGl2eFMtSnR1SXR5ajVZTERVR0U?oc=5\n9. [포토] ‘8천 육박’ 코스피, 오늘도 장중 최고치 - 브릿지경제\n   요약: [포토] ‘8천 육박’ 코스피, 오늘도 장중 최고치 \u0026nbsp;\u0026nbsp; 브릿지경제\n   출처: 브릿지경제 https://news.google.com/rss/articles/CBMiWkFVX3lxTE9qOVZmVnRPMVpPcW9ybERkTFNqdVJObHhHeDRhWmtZZG5EaFFlY240ajlscW9SZXkxN3lUOEZPbHNQZVNiZHVCVWVQVGlWSUo0OXd5NlJtbWlJdw?oc=5\n10. [AI서머리] 카카오, 비수도권 청소년 AI 루키 캠프 2기‧알토대·헬싱키경제대 MBA, 가을학기 모집 - 스타트업레시피\n   요약: [AI서머리] 카카오, 비수도권 청소년 AI 루키 캠프 2기‧알토대·헬싱키경제대 MBA, 가을학기 모집 \u0026nbsp;\u0026nbsp; 스타트업레시피\n   출처: 스타트업레시피 https://news.google.com/rss/articles/CBMiV0FVX3lxTE9JUmRzbW1FTWRxOEo1OHlJNE1NdjFOREhOcjlERDF1VnlsLS1sMXZmVkw5UnMyZUVrWC1MZ2lJa1BFNDVmdUdSVHJjSG55M3FGZ0lURS1Ddw?oc=5\n\n관심 기술주\n- 삼성전자: 288,000 (+23.87%) / AI 불장 올라탄 삼성전자·SK하이닉스…\"단군 이래 최고의 기회\" - 이투데이 (이투데이)\n- SK하이닉스: 1,949,000 (+34.69%) / AI 불장 올라탄 삼성전자·SK하이닉스…\"단군 이래 최고의 기회\" - 이투데이 (이투데이)\n- 카카오: 44,400 (-5.73%) / 카카오, 비수도권 청소년 대상 'AI 루키 캠프' 2기 모집 - 전자신문 (전자신문)\n- 네이버: 209,000 (0.00%) / 네이버클라우드, 국내 최초 서버리스 DB 출시… 쓴 만큼만 낸다 - ER 이코노믹리뷰 (ER 이코노믹리뷰)\n\n오늘 뜨는 종목 TOP3\n- 카카오: 카카오, 비수도권 청소년 대상 'AI 루키 캠프' 2기 모집 - 전자신문 (출처: 전자신문)\n- 삼성전자: AI 불장 올라탄 삼성전자·SK하이닉스…\"단군 이래 최고의 기회\" - 이투데이 (출처: 이투데이)\n- 네이버: 네이버클라우드, 국내 최초 서버리스 DB 출시… 쓴 만큼만 낸다 - ER 이코노믹리뷰 (출처: ER 이코노믹리뷰)\n\n관련 기사\n- 아시아경제: [포토] 거침없는 코스피 - 아시아경제 https://news.google.com/rss/articles/CBMiYEFVX3lxTE11YUV4M1ZJSERTM2FFWmVLay1xYl82REN1ekdaWExqLVFTZ1A3WEtjME5ZVy1QeDAzWkg1VzNuRFVoczJ3WXZ2SXZVd3l4WF9PRURBN1V1RUwyX1F0M0R4UA?oc=5\n- 인더스트리뉴스: 코스피 ‘8000 시대’ 초읽기…개장 직후 사상 첫 7999.67까지 치솟아 - 인더스트리뉴스 https://news.google.com/rss/articles/CBMickFVX3lxTE0xbEhadHVIQlpieVBJS2ZCVUtkWXNvQTZpOHZ5RWh0aGhvV0RMSEk3UnRCQk8xX0FLcS1JTlMtalc3YVZFZzVjcF9DTTduMFpsYklxRV9FQ2tERGhYNGdpelVFbG5lRmlSV2V6TnhSc3ZxUQ?oc=5\n- 네이트: 카카오뱅크, 신규 서비스 확대로 중장기 성장 기대 - 네이트 https://news.google.com/rss/articles/CBMiU0FVX3lxTFBCR2NsYzRON3d4Y0Mxa3hwRG02SDRYN1dBa2J1RmtrZElJZlV3N3ZRUi1IWXRZWVhoU0d6Ynp0UXNHbl9WNTE0VTNEeFJ3ajh2Mjg0?oc=5\n- 블루밍비트: 코스피 1.68% 오른 7953.41 개장…사상 첫 7900선 돌파 - 블루밍비트 https://news.google.com/rss/articles/CBMiUEFVX3lxTE9UX3ZVTUh1MDQzTklmdjJnY2Jsak00SVNraVJocVR1d29mdnZlekM5aTR5SHBrWld4Sk1ZRkMwcElFTFAzMjgxYXdWTW5Xdzlz?oc=5\n- newsis.com: 코스피, 7999까지 오르며 또 사상 최고치…'팔천피' 돌파는 外人 매도에 '주춤' - newsis.com https://news.google.com/rss/articles/CBMiYEFVX3lxTE1tZHlTVmpkOVBWLV9oMERvRzlodVk2YVlDTlRROGZJalR4bGVNNUhNbnh4a2lXVjhCaDQtcFUySXZ2S3RNeFBRZk14X3JOcFMyb1h0empwdlBlZGRBLXdldNIBeEFVX3lxTE9NWjVzZE5SUFdmWTJCN0U0T2d2OXRZUW94V2J5dzRiM2FVOFVYVXMwVng0cjRRSDQ2SHdjQU5FZk4wdE9aVDB4ZzA5N3UyaGxiLVNVbmh5WXpHMk9TRzU1NHo3NWxVMjdlM0hjT0RaTVpZY0RSNjVHMg?oc=5\n- 이투데이: AI 불장 올라탄 삼성전자·SK하이닉스…\"단군 이래 최고의 기회\" - 이투데이 https://news.google.com/rss/articles/CBMidEFVX3lxTFA2UV8ycC1kUi13WDFZV0hfNGNyQllhQ0JSNllOZHdlZXZZTmJnaDBnZEVyYnA1R2o1bFRUN2dZaWJ1bjBwQ0wtNWstY3JVV25wRXJMamxLZ0xzYURYTjdSUmRxMFFDQnhyNU1YV0RNdWZyNUVP?oc=5\n- KBS 뉴스: 코스피, 사상 첫 7,900선 돌파…‘8천피’ 턱밑 - KBS 뉴스 https://news.google.com/rss/articles/CBMiW0FVX3lxTE0zZUgyNllvbmxBRDEycDRxcG1fZTR0OVF0dU5USXI5a2wxRndEMThzZEZ6bTNlNXhaRS1YRnpWUGhhbVVyQ2w0dlo5UlV4N2txa2JYeGVIQl9CTm8?oc=5\n- 스포츠경향: 비수도권 청소년 AI 교육 격차 해소… ‘카카오 AI 루키 캠프’ 2기 모집 - 스포츠경향 https://news.google.com/rss/articles/CBMiXkFVX3lxTE1vVS14QnVjTkRIeFNLc1pvZDY3c1ItYlZtM05uenoxYTJwTWFhUE1Dc2dGemVvbGZtUU5iaWpfRUVIZHFZVGhHYzdhUkpVVS1NLUgweElXbjBaZ3h1RUHSAWNBVV95cUxNMXpGbkIzZXNxUGRaNDBaZlVmc1ZtUHR2NFZETUI5Y204c1FQa3pFZm1mOWRuRzR1MHRteVVHXzB0Q3ZZT3ZWUGJwQXBrUnptVlJtV0loN0tqbE1SakVuUUZVTFU?oc=5\n- 전자신문: [포토] 8000피 앞 숨 고르는 코스피 - 전자신문 https://news.google.com/rss/articles/CBMiTkFVX3lxTE1ReDdNd2g0TkIxdzc1alJDNUFxaVZMcUhhWV9jczZlaXBRSE9Ua1NORlZNWUpfdzFubE0wdV9tNWVKSlgzWG85cUE4M1gtZw?oc=5\n- 매일경제 마켓: 삼성전자(005930) - 매일경제 마켓 https://news.google.com/rss/articles/CBMimwFBVV95cUxOTWd6VndtejZRU0c2cVlxRjZLUkUydUlIQWstLUZIaE12bVpRMVNsWUNkN2JQZm5tWjBfaU5YeEtRSHlHeE5iSXp2aDM0M0JPVEU2VzVkQVU5SExjRnRuMHZzT00wTnpmSlVlVFlOdEpqVkFTWER3U0Zmc3JLTmdZZ1hmNWpqUmxCTVc0cXkxZWNOT3Y2SklyOGt1UQ?oc=5\n\n방향성\n- 한국 장마감 흐름은 미국 프리마켓에서 반도체와 플랫폼주 심리에 참고 재료가 될 수 있음. 현재 수집 데이터 기준 방향성은 상승 흐름.\n- 한국 HBM/AI 반도체 뉴스가 확인되어 미국 NVDA, MU, AVGO 등 관련 종목의 투자심리와 함께 볼 필요가 있음."}]};
+</script>
+<script type="module">
+const staticBundle = globalThis.__MARKET_NEWS_STATIC__ || null;
+const staticReports = Array.isArray(staticBundle?.reports) ? staticBundle.reports : null;
+const isStaticMode = Boolean(staticReports);
+const staticReportMap = new Map((staticReports || []).map((report) => [reportKey(report.type, report.date), report]));
+
+const state = {
+  reports: [],
+  selected: null,
+  filter: 'all',
+  currentReport: null
+};
+
+const elements = {
+  healthText: document.querySelector('#healthText'),
+  reportList: document.querySelector('#reportList'),
+  reportTitle: document.querySelector('#reportTitle'),
+  reportType: document.querySelector('#reportType'),
+  reportView: document.querySelector('#reportView'),
+  emptyState: document.querySelector('#emptyState'),
+  warnings: document.querySelector('#warnings'),
+  oneLine: document.querySelector('#oneLine'),
+  marketFlow: document.querySelector('#marketFlow'),
+  chipNews: document.querySelector('#chipNews'),
+  mainNews: document.querySelector('#mainNews'),
+  mainNewsCount: document.querySelector('#mainNewsCount'),
+  watchlist: document.querySelector('#watchlist'),
+  trending: document.querySelector('#trending'),
+  outlook: document.querySelector('#outlook'),
+  relatedArticles: document.querySelector('#relatedArticles'),
+  relatedCount: document.querySelector('#relatedCount'),
+  telegramText: document.querySelector('#telegramText'),
+  copyButton: document.querySelector('#copyButton'),
+  sendButton: document.querySelector('#sendButton'),
+  runUsButton: document.querySelector('#runUsButton'),
+  runKrButton: document.querySelector('#runKrButton'),
+  toast: document.querySelector('#toast')
+};
+
+document.querySelectorAll('.filter-button').forEach((button) => {
+  button.addEventListener('click', () => {
+    state.filter = button.dataset.type;
+    document.querySelectorAll('.filter-button').forEach((item) => item.classList.toggle('is-active', item === button));
+    renderReportList();
+  });
+});
+
+elements.runUsButton.addEventListener('click', () => runReport('us'));
+elements.runKrButton.addEventListener('click', () => runReport('kr'));
+elements.copyButton.addEventListener('click', copyTelegramText);
+elements.sendButton.addEventListener('click', sendTelegram);
+
+if (isStaticMode) {
+  configureStaticMode();
+}
+
+await init();
+
+async function init() {
+  await loadHealth();
+  await loadReports();
+  const first = state.reports[0];
+  if (first) {
+    await selectReport(first.type, first.date);
+  } else {
+    renderEmpty();
+  }
+}
+
+async function loadHealth() {
+  if (isStaticMode) {
+    elements.healthText.textContent = `정적 HTML · ${staticReports.length}개 리포트`;
+    elements.sendButton.disabled = true;
+    elements.sendButton.title = '정적 HTML에서는 텔레그램 전송 불가';
+    return;
+  }
+
+  try {
+    const data = await requestJson('/api/health');
+    elements.healthText.textContent = `KST ${data.schedules.us} / ${data.schedules.kr}`;
+    elements.sendButton.disabled = !data.telegramEnabled;
+    elements.sendButton.title = data.telegramEnabled ? '텔레그램 전송' : '텔레그램 설정 필요';
+  } catch {
+    elements.healthText.textContent = '서버 연결 실패';
+  }
+}
+
+async function loadReports() {
+  if (isStaticMode) {
+    state.reports = staticReports
+      .map((report) => ({ date: report.date, type: report.type }))
+      .sort(compareReports);
+    renderReportList();
+    return;
+  }
+
+  const data = await requestJson('/api/reports');
+  state.reports = data.reports;
+  renderReportList();
+}
+
+function renderReportList() {
+  const reports = state.reports.filter((report) => state.filter === 'all' || report.type === state.filter);
+  elements.reportList.replaceChildren(...reports.map((report) => {
+    const button = document.createElement('button');
+    button.className = 'report-item';
+    button.type = 'button';
+    button.classList.toggle('is-active', state.selected?.type === report.type && state.selected?.date === report.date);
+    button.innerHTML = `
+      <strong>${report.type === 'us' ? '미국 장마감' : '한국 장마감'}</strong>
+      <span>${report.date}</span>
+    `;
+    button.addEventListener('click', () => selectReport(report.type, report.date));
+    return button;
+  }));
+}
+
+async function selectReport(type, date) {
+  const report = isStaticMode
+    ? staticReportMap.get(reportKey(type, date))
+    : (await requestJson(`/api/reports/${type}/${date}`)).report;
+
+  if (!report) {
+    showToast('리포트를 찾을 수 없습니다');
+    return;
+  }
+
+  state.selected = { type, date };
+  state.currentReport = report;
+  renderReportList();
+  renderReport(report);
+}
+
+async function runReport(type) {
+  if (isStaticMode) {
+    showToast('정적 HTML에서는 새 리포트를 생성할 수 없습니다');
+    return;
+  }
+
+  const button = type === 'us' ? elements.runUsButton : elements.runKrButton;
+  button.disabled = true;
+  button.textContent = '생성 중';
+  try {
+    const data = await requestJson(`/api/run/${type}`, { method: 'POST' });
+    await loadReports();
+    renderReport(data.report);
+    state.selected = { type, date: data.report.date };
+    state.currentReport = data.report;
+    renderReportList();
+    showToast('리포트 생성 완료');
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = type === 'us' ? '미국 리포트 생성' : '한국 리포트 생성';
+  }
+}
+
+function renderReport(report) {
+  elements.emptyState.hidden = true;
+  elements.reportView.hidden = false;
+  elements.reportTitle.textContent = `${report.title} · ${report.date}`;
+  elements.reportType.textContent = `${report.generatedAtKst} KST`;
+  elements.oneLine.textContent = report.summary.oneLine;
+  elements.marketFlow.textContent = report.summary.marketFlow;
+  elements.chipNews.textContent = report.summary.chipNews;
+
+  renderWarnings(report.warnings);
+  renderNews(report.mainNews);
+  renderWatchlist(report.watchlist);
+  renderTrending(report.trendingTop3);
+  renderOutlook(report.outlook);
+  renderRelated(report.relatedArticles);
+  elements.telegramText.textContent = report.telegramText;
+}
+
+function renderEmpty() {
+  elements.emptyState.hidden = false;
+  elements.reportView.hidden = true;
+  elements.reportTitle.textContent = '저장된 리포트가 없습니다';
+  elements.reportType.textContent = '리포트';
+}
+
+function renderWarnings(warnings) {
+  elements.warnings.hidden = !warnings?.length;
+  elements.warnings.replaceChildren(...(warnings || []).map((warning) => {
+    const div = document.createElement('div');
+    div.textContent = warning;
+    return div;
+  }));
+}
+
+function renderNews(items) {
+  elements.mainNewsCount.textContent = `${items.length}개`;
+  elements.mainNews.replaceChildren(...items.map((item) => {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <strong><a href="${escapeAttribute(item.link)}" target="_blank" rel="noreferrer">${escapeHtml(item.title)}</a></strong>
+      <p>${escapeHtml(item.summary || '요약 없음')}</p>
+      <span class="source-line">${escapeHtml(item.source)} · ${formatDateTime(item.publishedAt)}</span>
+    `;
+    return li;
+  }));
+}
+
+function renderWatchlist(items) {
+  elements.watchlist.replaceChildren(...items.map((item) => stockCard(item.name, item.quote, item.reason, item.reasonLink, item.reasonSource)));
+}
+
+function renderTrending(items) {
+  elements.trending.replaceChildren(...items.map((item) => stockCard(item.name, item.quote, item.reason, item.link, item.source)));
+}
+
+function renderOutlook(items) {
+  elements.outlook.replaceChildren(...items.map((line) => {
+    const p = document.createElement('p');
+    p.textContent = line;
+    return p;
+  }));
+}
+
+function renderRelated(items) {
+  elements.relatedCount.textContent = `${items.length}개`;
+  elements.relatedArticles.replaceChildren(...items.map((item) => {
+    const article = document.createElement('article');
+    article.innerHTML = `
+      <strong><a href="${escapeAttribute(item.link)}" target="_blank" rel="noreferrer">${escapeHtml(item.title)}</a></strong>
+      <p>${escapeHtml(item.summary || '요약 없음')}</p>
+      <span class="source-line">${escapeHtml(item.source)} · ${formatDateTime(item.publishedAt)}</span>
+    `;
+    return article;
+  }));
+}
+
+function stockCard(name, quote, reason, link, source) {
+  const article = document.createElement('article');
+  const quoteClass = quote?.changePercent > 0 ? 'up' : quote?.changePercent < 0 ? 'down' : '';
+  const reasonHtml = link
+    ? `<a href="${escapeAttribute(link)}" target="_blank" rel="noreferrer">${escapeHtml(reason)}</a>`
+    : escapeHtml(reason);
+  article.className = 'stock-card';
+  article.innerHTML = `
+    <header>
+      <strong>${escapeHtml(name)}</strong>
+      <span class="quote ${quoteClass}">${escapeHtml(formatQuote(quote))}</span>
+    </header>
+    <p>${reasonHtml}</p>
+    <span class="source-line">${escapeHtml(source || quote?.source || '')}</span>
+  `;
+  return article;
+}
+
+async function copyTelegramText() {
+  if (!state.currentReport) return;
+  try {
+    await navigator.clipboard.writeText(state.currentReport.telegramText);
+    showToast('복사 완료');
+  } catch {
+    fallbackCopyText(state.currentReport.telegramText);
+    showToast('복사 완료');
+  }
+}
+
+async function sendTelegram() {
+  if (isStaticMode) {
+    showToast('정적 HTML에서는 텔레그램 전송을 사용할 수 없습니다');
+    return;
+  }
+
+  if (!state.currentReport) return;
+  elements.sendButton.disabled = true;
+  try {
+    await requestJson(`/api/send/${state.currentReport.type}/${state.currentReport.date}`, { method: 'POST' });
+    showToast('전송 완료');
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    await loadHealth();
+  }
+}
+
+async function requestJson(url, options) {
+  const response = await fetch(url, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || `${response.status} ${response.statusText}`);
+  }
+  return data;
+}
+
+function showToast(message) {
+  elements.toast.textContent = message;
+  elements.toast.classList.add('is-visible');
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => elements.toast.classList.remove('is-visible'), 2200);
+}
+
+function configureStaticMode() {
+  elements.sendButton.hidden = true;
+
+  const actions = document.querySelector('.actions');
+  if (actions) {
+    const note = document.createElement('p');
+    note.className = 'static-note';
+    note.textContent = '정적 HTML 보기 모드';
+    actions.replaceChildren(note);
+  }
+}
+
+function fallbackCopyText(text) {
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.top = '-1000px';
+  document.body.append(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  textarea.remove();
+}
+
+function reportKey(type, date) {
+  return `${type}:${date}`;
+}
+
+function compareReports(a, b) {
+  return `${b.date}-${b.type}`.localeCompare(`${a.date}-${a.type}`);
+}
+
+function formatQuote(quote) {
+  if (!quote || !Number.isFinite(quote.price)) {
+    return '가격 없음';
+  }
+  return `${formatNumber(quote.price, quote.currency)} ${formatPercent(quote.changePercent)}`;
+}
+
+function formatNumber(value, currency) {
+  const maximumFractionDigits = currency === 'KRW' || value >= 1000 ? 0 : 2;
+  return new Intl.NumberFormat('ko-KR', { maximumFractionDigits }).format(value);
+}
+
+function formatPercent(value) {
+  if (!Number.isFinite(value)) {
+    return '';
+  }
+  return `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
+}
+
+function formatDateTime(value) {
+  if (!value) {
+    return '시간 없음';
+  }
+  return new Intl.DateTimeFormat('ko-KR', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(new Date(value));
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+}
+
+function escapeAttribute(value) {
+  return escapeHtml(value).replace(/`/g, '&#96;');
+}
+
+</script>
+  </body>
+</html>
